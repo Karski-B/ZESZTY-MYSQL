@@ -60,7 +60,8 @@ export function checkConstraints(table, row, cx) {
   const src = makeSource({ idx: 0, alias: table.name, db: table.db, tableName: table.name, cols: table.columns.map((c) => ({ name: c.name, t: c.st, def: c })) });
   const scope = new Scope({ sources: [src], cx, clause: 'field list' });
   const all = [];
-  for (const c of table.columns) if (c.check) { c.check.name = c.name; all.push(c.check); }
+  // ograniczenie CHECK kolumny ma w MariaDB nazwę `tabela.kolumna`
+  for (const c of table.columns) if (c.check) { c.check.name = `${table.name}.${c.name}`; all.push(c.check); }
   for (const c of table.checks) all.push(c);
   for (const c of all) {
     if (!c.expr) continue;

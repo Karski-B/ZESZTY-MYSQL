@@ -16,7 +16,13 @@ export function runEngineCase(name) {
   const s = srv.createSession({ user: 'root', host: 'localhost' });
   s.execute('CREATE DATABASE difftest; USE difftest');
   const { statements } = splitStatements(src);
-  return statements.filter((x) => !x.empty).map((st) => s.execute(st.text)[0]);
+  return statements.filter((x) => !x.empty).map((st) => {
+    const r = s.execute(st.text)[0];
+    // jak przy nagrywaniu: ostrzeżenia to wynik SHOW WARNINGS po instrukcji (bez wierszy Error)
+    const w = s.execute('SHOW WARNINGS')[0];
+    r.shownWarnings = w.rows.filter((x) => x[0] !== 'Error').map((x) => ({ level: x[0], code: Number(x[1]), message: x[2] }));
+    return r;
+  });
 }
 
 function cmp(exp, got) {
@@ -28,6 +34,11 @@ function cmp(exp, got) {
   if (exp.kind === 'error') {
     if (exp.error.code !== got.error.code || exp.error.message !== got.error.message) d.push(`błąd: oczekiwano ${exp.error.code} ${exp.error.message}\n            jest ${got.error.code} ${got.error.message}`);
   } else if (exp.kind === 'resultset') {
+    // Cardinality w SHOW INDEX to szacunek statystyk InnoDB (aktualizowany w tle) – nie porównujemy
+    if (/^\s*show\s+(index|keys|indexes)\b/i.test(exp.sql)) {
+      const ci = exp.columns.indexOf('Cardinality');
+      if (ci >= 0) { exp = { ...exp, rows: exp.rows.map((r) => r.map((v, i) => (i === ci ? '*' : v))) }; got = { ...got, rows: got.rows.map((r) => r.map((v, i) => (i === ci ? '*' : v))) }; }
+    }
     const gc = got.columns.map((c) => c.name);
     if (JSON.stringify(exp.columns) !== JSON.stringify(gc)) d.push(`kolumny: oczekiwano ${JSON.stringify(exp.columns)}, jest ${JSON.stringify(gc)}`);
     if (JSON.stringify(exp.rows) !== JSON.stringify(got.rows)) {
@@ -39,7 +50,7 @@ function cmp(exp, got) {
     if (exp.insertId !== (got.insertId || 0)) d.push(`insertId: oczekiwano ${exp.insertId}, jest ${got.insertId}`);
   }
   const ew = JSON.stringify(exp.warnings || []);
-  const gw = JSON.stringify((got.warnings || []).map((w) => ({ level: w.level, code: w.code, message: w.message })));
+  const gw = JSON.stringify(got.shownWarnings || []);
   if (ew !== gw) d.push(`ostrzeżenia: oczekiwano ${ew}\n            jest ${gw}`);
   return d;
 }

@@ -200,7 +200,8 @@ function showColumns(ref, cx, { full = false, like, where, colFilter } = {}) {
     rows = obj.columns.map((c) => {
       const r = [c.name, typeToString(c.type)];
       if (full) r.push(STRING_BASES.has(c.type.base) && c.collation !== 'binary' ? c.collation : null);
-      r.push(c.nullable ? 'YES' : 'NO', kf(c.name), describeDefault(c) === null && c.nullable ? 'NULL' : describeDefault(c), describeExtra(c));
+      // brak wartości domyślnej = NULL SQL (w information_schema.COLUMNS jest napis 'NULL')
+      r.push(c.nullable ? 'YES' : 'NO', kf(c.name), describeDefault(c), describeExtra(c));
       if (full) r.push('select,insert,update,references', c.comment);
       return r;
     });
@@ -208,7 +209,7 @@ function showColumns(ref, cx, { full = false, like, where, colFilter } = {}) {
     rows = viewColumnsInfo(obj, cx).map((c) => {
       const r = [c.name, c.type];
       if (full) r.push(c.collation);
-      r.push(c.nullable ? 'YES' : 'NO', '', c.default, '');
+      r.push(c.nullable ? 'YES' : 'NO', '', c.default === 'NULL' ? null : c.default, '');
       if (full) r.push('select,insert,update,references', '');
       return r;
     });
@@ -216,7 +217,7 @@ function showColumns(ref, cx, { full = false, like, where, colFilter } = {}) {
     rows = obj.columns.map((c) => {
       const r = [c.name, c.type];
       if (full) r.push(c.t.k === 'str' ? 'utf8_general_ci' : null);
-      r.push(c.nullable ? 'YES' : 'NO', '', c.nullable ? 'NULL' : c.default, '');
+      r.push(c.nullable ? 'YES' : 'NO', '', c.nullable ? null : c.default, '');
       if (full) r.push('select', '');
       return r;
     });

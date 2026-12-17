@@ -24,13 +24,7 @@
     "2.5000"
    ]
   ],
-  "warnings": [
-   {
-    "level": "Note",
-    "code": 1007,
-    "message": "Can't create database 'difftest'; database exists"
-   }
-  ]
+  "warnings": []
  },
  {
   "sql": "SELECT 1/0, 5 DIV 0, MOD(5, 0)",
@@ -47,13 +41,7 @@
     null
    ]
   ],
-  "warnings": [
-   {
-    "level": "Note",
-    "code": 1007,
-    "message": "Can't create database 'difftest'; database exists"
-   }
-  ]
+  "warnings": []
  },
  {
   "sql": "SELECT 'abc' + 1, '12abc' * 2, 1 + '1e2'",

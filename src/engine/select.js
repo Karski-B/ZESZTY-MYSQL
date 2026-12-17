@@ -72,6 +72,7 @@ function buildRef(ref, cx, state) {
     }
     if (obj.kind === 'VIRTUAL') {
       const src = addSource(state, { alias: ref.alias || lcName, db, tableName: lcName, kind: 'virtual', cols: obj.columns.map((c) => ({ name: c.name, t: c.t, def: null })) });
+      if (obj.tableType === 'VIEW') src.realNames = true;
       return { type: 'leaf', src, rows: () => obj.rows(cx.session) };
     }
     const table = obj;
@@ -117,12 +118,14 @@ function leaves(node, out = []) {
 }
 
 // kompilacja warunków ON / USING / NATURAL
-function compileJoins(node, cx, outerScope, allSources) {
+// phase 'using': kolumny USING/NATURAL (przed listą SELECT); phase 'on': warunki ON (po WHERE, jak w MariaDB)
+function compileJoins(node, cx, outerScope, allSources, phase = 'all') {
   if (node.type === 'leaf') return;
-  compileJoins(node.left, cx, outerScope, allSources);
-  compileJoins(node.right, cx, outerScope, allSources);
+  compileJoins(node.left, cx, outerScope, allSources, phase);
+  compileJoins(node.right, cx, outerScope, allSources, phase);
   const ls = leaves(node.left), rs = leaves(node.right);
   if (node.natural || node.using) {
+    if (phase === 'on') return;
     let names;
     if (node.natural) {
       const lnames = new Set(); ls.forEach((s) => s.cols.forEach((c) => { if (!s.hidden.has(c.lc)) lnames.add(c.lc); }));
@@ -158,7 +161,7 @@ function compileJoins(node, cx, outerScope, allSources) {
     node.eqKeys = conds.length ? conds.map((c) => ({ leftSrc: c.L, li: c.L.cols[c.li], liIdx: c.li, rightSrc: c.R, riIdx: c.ri })) : null;
     return;
   }
-  if (node.onAst) {
+  if (node.onAst && phase !== 'using') {
     const scope = new Scope({ sources: [...ls, ...rs], outer: outerScope, cx, clause: 'on clause' });
     node.on = compileExpr(node.onAst, scope);
     if (node.on.agg) throw err(1111);
@@ -248,18 +251,11 @@ function planSelect(ast, cx, outerScope) {
   const state = { sources: [] };
   let tree = null;
   if (ast.from) tree = buildFrom(ast.from, cx, state);
-  if (tree) compileJoins(tree, cx, outerScope, state.sources);
+  if (tree) compileJoins(tree, cx, outerScope, state.sources, 'using');
   const sources = state.sources;
   const scope = new Scope({ sources, outer: outerScope, cx, clause: 'field list' });
 
-  // WHERE
-  let where = null;
-  if (ast.where) {
-    scope.clause = 'where clause';
-    where = compileExpr(ast.where, scope);
-  }
-
-  // lista SELECT
+  // kolejność jak w MariaDB (ważna, gdy zapytanie ma kilka błędów): lista SELECT, WHERE, ON, ORDER BY, GROUP BY, HAVING
   scope.clause = 'field list';
   scope.aggAllowed = true;
   const items = [];
@@ -295,18 +291,49 @@ function planSelect(ast, cx, outerScope) {
     if (c.t.k === 'row') throw err(1241, 1);
     let name = it.alias;
     if (name === null || name === undefined) {
-      if (it.expr.type === 'col') name = it.expr.name;
-      else name = it.text;
+      if (it.expr.type === 'col') {
+        // tabela bazowa: nagłówek jak wpisano; widok / tabela pochodna: nazwa kolumny źródła
+        const rs = c.colRef ? c.colRef.src : null;
+        name = rs && (rs.realNames || rs.kind === 'view' || rs.kind === 'derived') ? rs.cols[c.colRef.ci].name : it.expr.name;
+      } else name = it.text;
     }
     items.push({
       name, c, alias: it.alias, src: c.colRef ? c.colRef.src : null, colDef: c.colRef && c.colRef.depth === 0 ? c.colRef.src.cols[c.colRef.ci].def : null,
       orgName: c.colRef ? c.colRef.src.cols[c.colRef.ci].name : '', isCol: it.expr.type === 'col',
     });
   }
+  // WHERE (bez aliasów z listy SELECT i bez funkcji agregujących)
+  let where = null;
+  if (ast.where) {
+    scope.clause = 'where clause';
+    scope.aggAllowed = false;
+    where = compileExpr(ast.where, scope);
+  }
+  if (tree) compileJoins(tree, cx, outerScope, sources, 'on');
+
   // aliasy dla ORDER BY / HAVING / GROUP BY
   const selAliases = items.map((x, idx) => ({ name: x.name, lc: String(x.name).toLowerCase(), idx, t: x.c.t, hasAgg: !!x.c.agg, isAlias: !!x.alias, isColName: !x.alias && x.isCol }));
   scope.selAliases = selAliases;
   const selectCols = new Set(items.filter((x) => x.c.colRef && x.c.colRef.depth === 0).map((x) => x.c.colRef.src.idx + ':' + x.c.colRef.ci));
+
+  // ORDER BY
+  let orderBy = null;
+  if (ast.orderBy) {
+    scope.clause = 'order clause';
+    scope.aggAllowed = true;
+    scope.aliasFirst = true;
+    orderBy = ast.orderBy.map((o) => {
+      if (o.expr.type === 'num' && o.expr.kind === 'int') {
+        const i = Number(o.expr.value) - 1;
+        if (i < 0 || i >= items.length) throw err(1054, o.expr.value, 'order clause');
+        return { f: (env) => env.sel[i], t: items[i].c.t, desc: o.desc };
+      }
+      const c = compileExpr(o.expr, scope);
+      if (c.t.k === 'row') throw err(1241, 1);
+      return { f: c.f, t: c.t, desc: o.desc, enumSort: !!(c.t.enumValues) };
+    });
+    scope.aliasFirst = false;
+  }
 
   // GROUP BY
   let groupBy = null;
@@ -341,25 +368,6 @@ function planSelect(ast, cx, outerScope) {
     scope.selectCols = selectCols;
     having = compileExpr(ast.having, scope);
     scope.havingMode = false;
-  }
-
-  // ORDER BY
-  let orderBy = null;
-  if (ast.orderBy) {
-    scope.clause = 'order clause';
-    scope.aggAllowed = true;
-    scope.aliasFirst = true;
-    orderBy = ast.orderBy.map((o) => {
-      if (o.expr.type === 'num' && o.expr.kind === 'int') {
-        const i = Number(o.expr.value) - 1;
-        if (i < 0 || i >= items.length) throw err(1054, o.expr.value, 'order clause');
-        return { f: (env) => env.sel[i], t: items[i].c.t, desc: o.desc };
-      }
-      const c = compileExpr(o.expr, scope);
-      if (c.t.k === 'row') throw err(1241, 1);
-      return { f: c.f, t: c.t, desc: o.desc, enumSort: !!(c.t.enumValues) };
-    });
-    scope.aliasFirst = false;
   }
 
   const limit = compileLimit(ast.limit);

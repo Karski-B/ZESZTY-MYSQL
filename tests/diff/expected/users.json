@@ -281,13 +281,7 @@
    "code": 1221,
    "message": "Incorrect usage of DB GRANT and GLOBAL PRIVILEGES"
   },
-  "warnings": [
-   {
-    "level": "Note",
-    "code": 4173,
-    "message": "Engine Aria does not support rollback. Changes were committed during rollback call"
-   }
-  ]
+  "warnings": []
  },
  {
   "sql": "SHOW GRANTS FOR 'nikt'@'localhost'",

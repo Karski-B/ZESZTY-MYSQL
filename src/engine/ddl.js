@@ -754,6 +754,16 @@ function sameStorage(a, b) {
   return true;
 }
 
+const ZERO_DATE_RE = /^0000-00-00/;
+// InnoDB zmienia w miejscu: wydłużenie VARCHAR/VARBINARY, dopisanie wartości na końcu ENUM/SET
+function extendsInPlace(a, b) {
+  const x = a.type, y = b.type;
+  if (x.base !== y.base || (a.collation || null) !== (b.collation || null)) return false;
+  if ((x.base === 'varchar' || x.base === 'varbinary') && (y.len || 0) >= (x.len || 0)) return true;
+  if ((x.base === 'enum' || x.base === 'set') && x.values && y.values && y.values.length >= x.values.length && x.values.every((v, i) => v === y.values[i])) return true;
+  return false;
+}
+
 function tmpTableName(cx) {
   return `#sql-${(0x1f44).toString(16)}_${(cx.session.id || 8).toString(16)}`;
 }
@@ -766,8 +776,9 @@ function alterStore(col, v, fromT, ctx) {
     if (p.empty || !p.complete) {
       const W = (INT_INFO[b] || b === 'year' || b === 'bit') ? 'INTEGER' : b === 'decimal' ? 'DECIMAL' : 'DOUBLE';
       const msg = `Truncated incorrect ${W} value: '${v}'`;
-      if (ctx.strict) throw new SqlError(1292, '22007', msg);
-      warn(1292, msg);
+      if (p.trailingSpaces) warn(1292, msg, 'Note');
+      else if (ctx.strict) throw new SqlError(1292, '22007', msg);
+      else warn(1292, msg);
       v = p.empty ? '0' : p.text;
     }
   }
@@ -809,6 +820,11 @@ export function execAlterTable(st, cx, { privilege = 'ALTER' } = {}) {
     if (cd.inlineUnique) addIndex(nt, { kind: 'UNIQUE', name: null, columns: [{ name: col.name }] }, cx);
   };
   const droppedCols = [];
+  // Czy MariaDB kopiuje tabelę (ALGORITHM=COPY -> "N rows affected"), czy zmienia ją w miejscu (0 rows)?
+  // Reguły sprawdzone na serwerze: InnoDB robi w miejscu prawie wszystko poza zmianą typu kolumny,
+  // ADD CHECK, ADD FOREIGN KEY (przy foreign_key_checks=1), DROP PRIMARY KEY, CONVERT i zmianą silnika;
+  // MyISAM/Aria kopiują przy każdej zmianie danych lub indeksów.
+  const inno = table.engine === 'InnoDB';
 
   for (const sp of st.specs) {
     if (sp.op !== 'rename') onlyRename = false;
@@ -824,6 +840,7 @@ export function execAlterTable(st, cx, { privilege = 'ALTER' } = {}) {
           col._src = null;
           placeColumn(col, pos);
           addInlineKeys(cd, col);
+          if (!inno) copy = true;
         }
         break;
       }
@@ -838,6 +855,7 @@ export function execAlterTable(st, cx, { privilege = 'ALTER' } = {}) {
         const l = lc(col.name);
         nt.columns.splice(i, 1);
         droppedCols.push(col.name);
+        if (!inno) copy = true;
         for (const ix of nt.indexes) ix.columns = ix.columns.filter((c) => lc(c.name) !== l);
         nt.indexes = nt.indexes.filter((ix) => ix.columns.length);
         // CHECK odwołujące się tylko do tej kolumny znikają razem z nią
@@ -864,9 +882,10 @@ export function execAlterTable(st, cx, { privilege = 'ALTER' } = {}) {
         col._src = old._src;
         col._was = old;
         if (!sameStorage(old, col) || (old.nullable && !col.nullable)) {
-          if (!sameStorage(old, col)) copy = true;
+          if (!sameStorage(old, col) && !(inno && extendsInPlace(old, col))) copy = true;
           col._convert = true;
         }
+        if (!inno && (old.nullable !== col.nullable || sp.position || !sameStorage(old, col))) copy = true;
         if (col.autoIncrement && !old.autoIncrement) col._newAuto = true;
         nt.columns[i] = col;
         if (sp.position) placeColumn(col, sp.position, i);
@@ -890,13 +909,14 @@ export function execAlterTable(st, cx, { privilege = 'ALTER' } = {}) {
         } else col.default = col.nullable ? { kind: 'null' } : { kind: 'none' };
         break;
       }
-      case 'add_key': addIndex(nt, sp.key, cx, { ifNotExists: sp.ifNotExists }); break;
-      case 'add_fk': addFks.push(sp); break;
-      case 'add_check': addChecks.push(sp.check); break;
+      case 'add_key': addIndex(nt, sp.key, cx, { ifNotExists: sp.ifNotExists }); if (!inno) copy = true; break;
+      case 'add_fk': addFks.push(sp); if (!inno || cx.session.fkChecks()) copy = true; break;
+      case 'add_check': addChecks.push(sp.check); copy = true; break;
       case 'drop_pk': {
         const i = nt.indexes.findIndex((ix) => ix.kind === 'PRIMARY');
         if (i < 0) throw err(1091, 'INDEX', 'PRIMARY');
         nt.indexes.splice(i, 1);
+        copy = true;
         break;
       }
       case 'drop_index': {
@@ -904,8 +924,10 @@ export function execAlterTable(st, cx, { privilege = 'ALTER' } = {}) {
           const i = nt.indexes.findIndex((ix) => ix.kind === 'PRIMARY');
           if (i < 0) throw err(1091, 'INDEX', 'PRIMARY');
           nt.indexes.splice(i, 1);
+          copy = true;
           break;
         }
+        if (!inno) copy = true;
         const i = nt.indexes.findIndex((ix) => lc(ix.name) === lc(sp.name));
         if (i < 0) {
           if (sp.ifExists) { note(1091, `Can't DROP INDEX \`${sp.name}\`; check that it exists`); break; }
@@ -953,8 +975,8 @@ export function execAlterTable(st, cx, { privilege = 'ALTER' } = {}) {
         if (o.engine) { const e = normEngine(o.engine, nt.name, cx); if (e !== nt.engine) { nt.engine = e; copy = true; } }
         if (o.charset || o.collation) nt.collation = tableCollationFromOptions(o, nt.collation);
         if (o.comment !== undefined) nt.comment = o.comment;
-        if (o.autoIncrement) nt._setAutoInc = o.autoIncrement;
-        if (o.rowFormat) nt.rowFormat = String(o.rowFormat).toUpperCase();
+        if (o.autoIncrement) { nt._setAutoInc = o.autoIncrement; if (!inno) copy = true; }
+        if (o.rowFormat) { nt.rowFormat = String(o.rowFormat).toUpperCase(); if (!inno) copy = true; }
         break;
       }
       case 'noop': break;
@@ -1055,6 +1077,11 @@ export function execAlterTable(st, cx, { privilege = 'ALTER' } = {}) {
         continue;
       }
       nr[ci] = c._convert && !sameStorage(srcCols[c._src], c) ? alterStore(c, v, srcCols[c._src].st, ctx) : v;
+      // kopiowanie tabeli zapisuje każdą wartość od nowa: zerowa data przy NO_ZERO_DATE daje ostrzeżenie 1264
+      if (copy && !c._convert && RT.noZeroDate && typeof v === 'string' && ZERO_DATE_RE.test(v) && (c.type.base === 'date' || c.type.base === 'datetime' || c.type.base === 'timestamp')) {
+        if (strict) throw err(1264, c.name, ri + 1);
+        warn(1264, `Out of range value for column '${c.name}' at row ${ri + 1}`);
+      }
     }
     if (aiCol >= 0) {
       const v = nr[aiCol];
@@ -1106,7 +1133,7 @@ export function execAlterTable(st, cx, { privilege = 'ALTER' } = {}) {
   finalTable.rows = rowsOut;
   finalTable.invalidateSchema();
   const checksToTest = [...newChecks];
-  for (const c of nt.columns) if (c.check && (c._new || c._convert)) checksToTest.push({ name: c.name, expr: c.check.expr });
+  for (const c of nt.columns) if (c.check && (c._new || c._convert)) checksToTest.push({ name: `${nt.name}.${c.name}`, expr: c.check.expr });
   if (checksToTest.length) {
     const scope = tableScope(nt, cx, 'CHECK');
     for (const chk of checksToTest) {
@@ -1247,8 +1274,8 @@ export function columnSql(c, t) {
   let s = `${qi(c.name)} ${typeToString(c.type)}`;
   if (c.collation && c.collation !== 'binary' && STRING_BASES.has(c.type.base)) {
     const cs = charsetOfCollation(c.collation);
+    // MariaDB 10.4.27+ (MDEV-29446): pełna informacja tylko, gdy collation kolumny różni się od collation tabeli
     if (c.collation !== t.collation) s += ` CHARACTER SET ${cs} COLLATE ${c.collation}`;
-    else if (CHARSET_DEFAULT_COLLATION[cs] !== c.collation) s += ` COLLATE ${c.collation}`;
   }
   if (!c.nullable) s += ' NOT NULL';
   else if (c.type.base === 'timestamp') s += ' NULL';

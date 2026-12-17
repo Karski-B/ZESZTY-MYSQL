@@ -28,6 +28,16 @@ export const RT = {
   noZeroInDate: false,
   strict: false,
 };
+// ------------------------------------------------------------------ liczby całkowite 64-bitowe
+// Wartości całkowite są zwykłymi liczbami JS, a poza zakresem 2^53 – BigInt (dokładnie jak BIGINT w MariaDB).
+export const I64_MIN = -(2n ** 63n), I64_MAX = 2n ** 63n - 1n, U64_MAX = 2n ** 64n - 1n;
+const SAFE_BIG = BigInt(Number.MAX_SAFE_INTEGER);
+export function normInt(b) {
+  if (typeof b !== 'bigint') return b;
+  return b <= SAFE_BIG && b >= -SAFE_BIG ? Number(b) : b;
+}
+export function toBigInt(v) { return typeof v === 'bigint' ? v : BigInt(Math.trunc(v)); }
+
 export function warn(code, msg, level = 'Warning') {
   if (RT.warnings.length < RT.maxWarnings) RT.warnings.push({ level, code, message: msg });
 }
@@ -120,37 +130,39 @@ export function rint(x) {
 
 // ------------------------------------------------------------------ parsowanie liczb z napisów (jak my_strtod)
 const NUM_PREFIX = /^[ \t\n\r\f\v]*([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/;
+// complete: cały napis to liczba; trailingSpaces: po liczbie są tylko spacje (MariaDB zgłasza wtedy Note zamiast Warning)
 export function parseNumPrefix(s) {
   const m = NUM_PREFIX.exec(s);
-  if (!m) {
-    return { text: null, empty: true, complete: /^\s*$/.test(s) && false };
-  }
+  if (!m) return { text: null, empty: true, complete: false, trailingSpaces: false };
   const rest = s.slice(m[0].length);
-  return { text: m[1], empty: false, complete: /^[ \t\n\r\f\v]*$/.test(rest) };
+  const onlySpaces = /^[ \t\n\r\f\v]*$/.test(rest);
+  return { text: m[1], empty: false, complete: onlySpaces && rest.length === 0, trailingSpaces: onlySpaces && rest.length > 0 };
 }
 
 // ------------------------------------------------------------------ konwersje
 function shortQuote(s) { return String(s); }
+function truncWarn(what, s, p) {
+  if (p.complete) return;
+  const msg = `Truncated incorrect ${what} value: '${shortQuote(s)}'`;
+  if (p.trailingSpaces) note(1292, msg); else warn(1292, msg);
+}
 
 export function strToDouble(s, what = 'DOUBLE') {
   const p = parseNumPrefix(s);
-  if (p.empty) {
-    warn(1292, `Truncated incorrect ${what} value: '${shortQuote(s)}'`);
-    return 0;
-  }
-  if (!p.complete) warn(1292, `Truncated incorrect ${what} value: '${shortQuote(s)}'`);
+  truncWarn(what, s, p);
+  if (p.empty) return 0;
   return parseFloat(p.text);
 }
 export function strToDec(s) {
   const p = parseNumPrefix(s);
-  if (p.empty) { warn(1292, `Truncated incorrect DECIMAL value: '${shortQuote(s)}'`); return Dec.fromInt(0); }
-  if (!p.complete) warn(1292, `Truncated incorrect DECIMAL value: '${shortQuote(s)}'`);
+  truncWarn('DECIMAL', s, p);
+  if (p.empty) return Dec.fromInt(0);
   return Dec.parse(p.text) || Dec.fromInt(0);
 }
 export function strToInt(s) {
   const p = parseNumPrefix(s);
-  if (p.empty) { warn(1292, `Truncated incorrect INTEGER value: '${shortQuote(s)}'`); return 0; }
-  if (!p.complete) warn(1292, `Truncated incorrect INTEGER value: '${shortQuote(s)}'`);
+  truncWarn('INTEGER', s, p);
+  if (p.empty) return 0;
   const d = Dec.parse(p.text);
   if (!d) return 0;
   return Number(d.round(0).toBigIntTrunc());
@@ -293,9 +305,10 @@ export function toTimeParts(v, k, { silent = false } = {}) {
 // ------------------------------------------------------------------ porównywanie
 // tryb porównania dla typów statycznych a i b
 export function cmpMode(a, b) {
-  const ka = a.k, kb = b.k;
-  if (ka === 'null') return cmpMode(b, b);
-  if (kb === 'null') return cmpMode(a, a);
+  let ka = a.k, kb = b.k;
+  if (ka === 'null' && kb === 'null') return 'int';
+  if (ka === 'null') ka = kb;
+  if (kb === 'null') kb = ka;
   const ta = ka === 'date' || ka === 'datetime', tb = kb === 'date' || kb === 'datetime';
   if (ta || tb) {
     if (ka === 'date' && kb === 'date') return 'date';
@@ -305,7 +318,8 @@ export function cmpMode(a, b) {
   if (ka === 'time' || kb === 'time') return 'time';
   const sa = ka === 'str', sb = kb === 'str';
   if (sa && sb) return 'str';
-  if (sa || sb) return 'dbl';
+  // napis z liczbą całkowitą: MariaDB porównuje jako DECIMAL (bez utraty precyzji), z pozostałymi jako DOUBLE
+  if (sa || sb) { const o = sa ? kb : ka; return o === 'int' || o === 'year' ? 'dec' : 'dbl'; }
   const na = ka === 'year' ? 'int' : ka, nb = kb === 'year' ? 'int' : kb;
   if (na === 'dbl' || nb === 'dbl' || na === 'flt' || nb === 'flt') return 'dbl';
   if (na === 'dec' || nb === 'dec') return 'dec';
@@ -335,23 +349,45 @@ function timeSec(v, k) {
 }
 
 // zwraca funkcję (va, vb) => -1/0/1/null
-export function makeComparator(ta, tb, collName) {
+// hints: { aConst, bConst, aCache, bCache } – stała strona jest konwertowana raz (jak w MariaDB: jedno ostrzeżenie zamiast jednego na wiersz);
+// wspólny aCache pozwala kilku porównaniom (IN, BETWEEN) dzielić jedną konwersję
+function sideConv(conv, isConst, cache, key) {
+  if (!isConst) return conv;
+  const c = cache || new Map();
+  return (x) => {
+    if (c.has(key)) return c.get(key);
+    const v = conv(x);
+    c.set(key, v);
+    return v;
+  };
+}
+export function makeComparator(ta, tb, collName, hints = null) {
   const mode = cmpMode(ta, tb);
   const ka = ta.k, kb = tb.k;
+  const h = hints || {};
   switch (mode) {
     case 'int':
       return (a, b) => (a === null || b === null ? null : a < b ? -1 : a > b ? 1 : 0);
-    case 'dec':
+    case 'dec': {
+      // jak Arg_comparator::compare_decimal: obie strony zaokrąglane do skali swojego typu (np. 10/3 = 3.3333 jest prawdą)
+      const ra = ka === 'dec' && ta.scale != null ? (d) => (d.s > ta.scale ? d.rescale(ta.scale) : d) : (d) => d;
+      const rb = kb === 'dec' && tb.scale != null ? (d) => (d.s > tb.scale ? d.rescale(tb.scale) : d) : (d) => d;
+      const ca = sideConv((a) => ra(toDecimal(a, ka)), h.aConst, h.aCache, 'dec');
+      const cb = sideConv((b) => rb(toDecimal(b, kb)), h.bConst, h.bCache, 'dec');
       return (a, b) => {
         if (a === null || b === null) return null;
-        return toDecimal(a, ka).cmp(toDecimal(b, kb));
+        return ca(a).cmp(cb(b));
       };
-    case 'dbl':
+    }
+    case 'dbl': {
+      const ca = sideConv((a) => toDouble(a, ka), h.aConst, h.aCache, 'dbl');
+      const cb = sideConv((b) => toDouble(b, kb), h.bConst, h.bCache, 'dbl');
       return (a, b) => {
         if (a === null || b === null) return null;
-        const x = toDouble(a, ka), y = toDouble(b, kb);
+        const x = ca(a), y = cb(b);
         return x < y ? -1 : x > y ? 1 : 0;
       };
+    }
     case 'str': {
       const coll = getCollation(collName || pickCollation(ta, tb));
       return (a, b) => {
@@ -502,6 +538,8 @@ const fq = (ctx, col) => [ctx.db, ctx.table, col.name];
 function intRange(col) {
   const b = col.type.base;
   if (b === 'bit') return { min: 0, max: 2 ** (col.type.len || 1) - 1 };
+  // BIGINT: dokładne granice jako BigInt (porównania liczba–BigInt w JS są dokładne)
+  if (b === 'bigint') return col.type.unsigned ? { min: 0, max: U64_MAX } : { min: I64_MIN, max: I64_MAX };
   const inf = INT_INFO[b];
   return col.type.unsigned ? { min: 0, max: inf.umax } : { min: inf.min, max: inf.max };
 }
@@ -512,7 +550,8 @@ function storeNumericFromString(s, col, ctx, kindWord) {
     fail(ctx, 1366, [kindWord, s, ...fq(ctx, col), ctx.row], null);
     return { text: '0', bad: true };
   }
-  if (!p.complete) fail(ctx, 1265, [col.name, ctx.row], null);
+  if (p.trailingSpaces) note(1265, `Data truncated for column '${col.name}' at row ${ctx.row}`);
+  else if (!p.complete) fail(ctx, 1265, [col.name, ctx.row], null);
   return { text: p.text };
 }
 
@@ -536,7 +575,7 @@ export function storeValue(col, v, vt, ctx) {
     }
     const { min, max } = intRange(col);
     if (n < min || n > max) n = fail(ctx, 1264, [col.name, ctx.row], n < min ? min : max);
-    return n;
+    return normInt(n);
   }
   // ---- DECIMAL
   if (b === 'decimal') {
@@ -548,11 +587,11 @@ export function storeValue(col, v, vt, ctx) {
     if (d === null) return null;
     const scale = t.scale || 0;
     const r = d.rescale(scale);
-    if (d.s > scale && r.cmp(d) !== 0) note(1265, `Data truncated for column '${col.name}' at row ${ctx.row}`);
     const maxInt = (t.prec || 10) - scale;
     const limit = new Dec(10n ** BigInt(maxInt + scale) - 1n, scale);
     if (r.abs().cmp(limit) > 0) return fail(ctx, 1264, [col.name, ctx.row], r.sign() < 0 ? (t.unsigned ? Dec.fromInt(0).rescale(scale) : limit.neg()) : limit);
     if (t.unsigned && r.sign() < 0) return fail(ctx, 1264, [col.name, ctx.row], Dec.fromInt(0).rescale(scale));
+    if (d.s > scale && r.cmp(d) !== 0) note(1265, `Data truncated for column '${col.name}' at row ${ctx.row}`);
     return r;
   }
   // ---- FLOAT / DOUBLE
@@ -607,7 +646,7 @@ export function storeValue(col, v, vt, ctx) {
       }
     }
     if (t.json) {
-      try { JSON.parse(s); } catch { throw err(4025, `\`${ctx.table}\`.\`${col.name}\``, `\`${ctx.db}\`.\`${ctx.table}\``); }
+      try { JSON.parse(s); } catch { throw err(4025, `\`${ctx.table}.${col.name}\``, `\`${ctx.db}\`.\`${ctx.table}\``); }
     }
     return s;
   }

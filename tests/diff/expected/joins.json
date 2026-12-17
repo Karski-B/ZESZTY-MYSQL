@@ -438,7 +438,7 @@
   "kind": "error",
   "error": {
    "code": 1052,
-   "message": "Column 'id' in SELECT is ambiguous"
+   "message": "Column 'id' in field list is ambiguous"
   },
   "warnings": []
  },

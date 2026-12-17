@@ -9,6 +9,7 @@ import * as DT from './datetime.js';
 import { getCollation, compileLike, normalizeCollation, isKnownCollation, CHARSET_DEFAULT_COLLATION, charsetOfCollation } from './collation.js';
 import {
   RT, warn, toStr, toDouble, toInteger, toDecimal, toBool, toDateTimeParts, toTimeParts, makeComparator, cmpMode, pickCollation,
+  normInt, toBigInt, I64_MIN, I64_MAX, U64_MAX,
   aggregateType, convertTo, groupKeyFn, formatDouble, isNumK, parseCanonicalDateTime,
 } from './types.js';
 import { FUNCS, dateAddType, dateAddImpl, mysqlRegex, currentDateTimeStr } from './functions.js';
@@ -171,7 +172,7 @@ function compileNode(n, scope) {
         const big = BigInt(s);
         if (big > 9007199254740991n || big < -9007199254740991n) {
           if (big > 18446744073709551615n || big < -9223372036854775808n) return konst(Dec.parse(s), { k: 'dec', scale: 0 });
-          return konst(Number(big), { k: 'int', unsigned: big > 0n });
+          return konst(big, { k: 'int', unsigned: big > 9223372036854775807n });
         }
         return konst(Number(s), { k: 'int' });
       }
@@ -240,12 +241,15 @@ function compileNode(n, scope) {
     case 'in': return compileIn(n, scope);
     case 'between': {
       const e = compileNode(n.expr, scope), lo = compileNode(n.low, scope), hi = compileNode(n.high, scope);
-      const c1 = makeComparator(e.t, lo.t, pickCollation(e.t, lo.t, hi.t));
-      const c2 = makeComparator(e.t, hi.t, pickCollation(e.t, lo.t, hi.t));
+      // wartość badana konwertowana raz na wiersz (wspólny bufor), stałe granice – raz w ogóle
+      const eCache = new Map();
+      const c1 = makeComparator(e.t, lo.t, pickCollation(e.t, lo.t, hi.t), { aConst: true, aCache: eCache, bConst: lo.konst });
+      const c2 = makeComparator(e.t, hi.t, pickCollation(e.t, lo.t, hi.t), { aConst: true, aCache: eCache, bConst: hi.konst });
       const neg = n.not;
       return {
         f: (env) => {
           const v = e.f(env);
+          eCache.clear();
           const a = c1(v, lo.f(env));
           const b = c2(v, hi.f(env));
           // v >= lo AND v <= hi (logika trójwartościowa)
@@ -463,7 +467,7 @@ function compileCmp(n, scope) {
     if (a.t.k !== 'row' || b.t.k !== 'row') throw err(1241, a.t.k === 'row' ? a.t.items.length : 1);
     return rowCompare(n.op, a, b);
   }
-  const cmp = makeComparator(a.t, b.t, pickCollation(a.t, b.t));
+  const cmp = makeComparator(a.t, b.t, pickCollation(a.t, b.t), { aConst: a.konst, bConst: b.konst });
   const test = CMP_OPS[n.op];
   const agg = a.agg || b.agg;
   if (n.op === '<=>') {
@@ -586,7 +590,8 @@ function compileIn(n, scope) {
   }
   // tryb porównania: wspólny dla wszystkich elementów
   const allConst = list.every((l) => l.konst);
-  const cmps = list.map((l) => makeComparator(a.t, l.t, pickCollation(a.t, l.t)));
+  const aCache = new Map(); // wartość badana konwertowana raz na wiersz
+  const cmps = list.map((l) => makeComparator(a.t, l.t, pickCollation(a.t, l.t), { aConst: true, aCache, bConst: l.konst }));
   if (allConst && list.length > 8) {
     const mode = cmpMode(a.t, aggregateType(list.map((l) => l.t)));
     const coll = pickCollation(a.t, ...list.map((l) => l.t));
@@ -599,6 +604,7 @@ function compileIn(n, scope) {
     f: (env) => {
       const x = a.f(env);
       if (x === null) return null;
+      aCache.clear();
       let sawNull = false;
       for (let i = 0; i < list.length; i++) {
         const r = cmps[i](x, list[i].f(env));
@@ -641,7 +647,8 @@ function arithResultType(op, ta, tb) {
     if (op === '/') return ko === 'dbl' ? { k: 'dbl', kind: 'dbl' } : { k: 'dec', scale: scaleOf(other) + 4, kind: 'dec' };
     return ko === 'int' ? { k: 'int', kind: 'int' } : ko === 'dec' ? { k: 'dec', scale: scaleOf(other), kind: 'dec' } : { k: 'dbl', kind: 'dbl' };
   }
-  if (op === 'DIV') return { k: 'int', kind: ka === 'dbl' || kb === 'dbl' ? 'dbl' : ka === 'dec' || kb === 'dec' ? 'dec' : 'int', div: true };
+  // DIV: arytmetyka DECIMAL, gdy któryś argument nie jest liczbą całkowitą (jak Item_func_int_div)
+  if (op === 'DIV') return { k: 'int', kind: ka === 'int' && kb === 'int' ? 'int' : 'dec', div: true };
   if (op === '&' || op === '|' || op === '^' || op === '<<' || op === '>>') return { k: 'int', kind: 'int', bit: true, unsigned: true };
   if (ka === 'dbl' || kb === 'dbl') {
     const fa = ta.k === 'int' || ta.k === 'year' ? 0 : ta.fixed ?? (ta.k === 'dec' ? ta.scale : null);
@@ -680,13 +687,17 @@ function compileArith(n, scope) {
   if (rt.nullOnly) return { f: () => null, t: { k: 'dbl' }, agg };
   if (rt.bit) {
     const ia = numConv(a.t, 'int'), ib = numConv(b.t, 'int');
-    const big = (x) => BigInt.asUintN(64, BigInt(Math.trunc(x)));
+    const big = (x) => BigInt.asUintN(64, toBigInt(x));
     const ops = { '&': (x, y) => big(x) & big(y), '|': (x, y) => big(x) | big(y), '^': (x, y) => big(x) ^ big(y), '<<': (x, y) => (y >= 64 ? 0n : BigInt.asUintN(64, big(x) << BigInt(y))), '>>': (x, y) => (y >= 64 ? 0n : big(x) >> BigInt(y)) };
     const o = ops[op];
-    return { f: (env) => { const x = a.f(env), y = b.f(env); if (x === null || y === null) return null; return Number(o(ia(x), ib(y))); }, t: { k: 'int', unsigned: true }, agg };
+    return { f: (env) => { const x = a.f(env), y = b.f(env); if (x === null || y === null) return null; return normInt(o(ia(x), ib(y))); }, t: { k: 'int', unsigned: true }, agg };
   }
   if (op === 'DIV') {
-    if (kind === 'int') fn = (x, y) => (y === 0 ? divZero() : Math.trunc(x / y));
+    if (kind === 'int') fn = (x, y) => {
+      if (y === 0 || y === 0n) return divZero();
+      if (typeof x === 'bigint' || typeof y === 'bigint') return normInt(toBigInt(x) / toBigInt(y));
+      return Math.trunc(x / y);
+    };
     else if (kind === 'dec') fn = (x, y) => (y.isZero() ? divZero() : Number(x.intDiv(y)));
     else fn = (x, y) => (y === 0 ? divZero() : Math.trunc(x / y));
     return { f: (env) => { const x = a.f(env), y = b.f(env); if (x === null || y === null) return null; return fn(ca(x), cb(y)); }, t: INT, agg };
@@ -723,16 +734,27 @@ function compileArith(n, scope) {
   if (!fn) throw notSupported(`operator ${op}`);
   const exprText = () => scope.cx.printExpr ? scope.cx.printExpr(n) : '';
   if (kind === 'int') {
+    const bigOps = { '+': (x, y) => x + y, '-': (x, y) => x - y, '*': (x, y) => x * y, '%': (x, y) => (y === 0n ? null : x % y) };
+    const bop = bigOps[op];
     return {
       f: (env) => {
-        const x = a.f(env); if (x === null) return null;
-        const y = b.f(env); if (y === null) return null;
-        const r = fn(ca(x), cb(y));
+        const x0 = a.f(env); if (x0 === null) return null;
+        const y0 = b.f(env); if (y0 === null) return null;
+        const x = ca(x0), y = cb(y0);
+        let r;
+        if (typeof x === 'bigint' || typeof y === 'bigint') {
+          // dokładna arytmetyka 64-bitowa
+          if (op === '%' && toBigInt(y) === 0n) return divZero();
+          r = bop(toBigInt(x), toBigInt(y));
+        } else {
+          r = fn(x, y);
+          if (r === null) return null;
+          if (!Number.isSafeInteger(r) && op !== '%') r = bop(BigInt(x), BigInt(y));
+        }
         if (r === null) return null;
-        if (isUnsignedSub && r < 0) throw err(1690, 'BIGINT UNSIGNED', exprText());
         if (isUnsigned && r < 0 && op !== '%') throw err(1690, 'BIGINT UNSIGNED', exprText());
-        if (r > 9223372036854775807 || r < -9223372036854775808) throw err(1690, isUnsigned ? 'BIGINT UNSIGNED' : 'BIGINT', exprText());
-        return r;
+        if (isUnsigned ? r > U64_MAX : (r > I64_MAX || r < I64_MIN)) throw err(1690, isUnsigned ? 'BIGINT UNSIGNED' : 'BIGINT', exprText());
+        return normInt(r);
       },
       t, agg,
     };
@@ -754,8 +776,9 @@ function compileArith(n, scope) {
     f: (env) => {
       const x = a.f(env); if (x === null) return null;
       const y = b.f(env); if (y === null) return null;
+      // bez zaokrąglania wyników pośrednich (np. z dzielenia) – jak w MariaDB, zaokrągla się dopiero wyświetlany wynik
       const r = fn(ca(x), cb(y));
-      return r === null ? null : (t.scale !== undefined && r.s !== t.scale ? r.rescale(t.scale) : r);
+      return r === null ? null : (t.scale !== undefined && r.s < t.scale ? r.rescale(t.scale) : r);
     },
     t, agg,
   };
@@ -768,12 +791,24 @@ function compileUnary(n, scope) {
   }
   if (n.op === '~') {
     const ci = numConv(e.t, 'int');
-    return { f: (env) => { const v = e.f(env); if (v === null) return null; return Number(BigInt.asUintN(64, ~BigInt(Math.trunc(ci(v))))); }, t: { k: 'int', unsigned: true }, agg: e.agg };
+    return { f: (env) => { const v = e.f(env); if (v === null) return null; return normInt(BigInt.asUintN(64, ~toBigInt(ci(v)))); }, t: { k: 'int', unsigned: true }, agg: e.agg };
   }
   // minus
   const kind = numericKind(e.t);
   if (kind === 'null') return { f: () => null, t: { k: 'dbl' } };
-  if (kind === 'int') { const c = numConv(e.t, 'int'); return { f: (env) => { const v = e.f(env); return v === null ? null : -c(v) + 0; }, t: { k: 'int' }, agg: e.agg }; }
+  if (kind === 'int') {
+    const c = numConv(e.t, 'int');
+    const txt = () => (scope.cx.printExpr ? scope.cx.printExpr(n) : '');
+    return {
+      f: (env) => {
+        const v = e.f(env); if (v === null) return null;
+        const x = c(v);
+        if (typeof x === 'bigint') { const r = -x; if (r < I64_MIN || r > I64_MAX) throw err(1690, 'BIGINT', txt()); return normInt(r); }
+        return -x + 0;
+      },
+      t: { k: 'int' }, agg: e.agg,
+    };
+  }
   if (kind === 'dec') { const c = numConv(e.t, 'dec'); return { f: (env) => { const v = e.f(env); return v === null ? null : c(v).neg(); }, t: { k: 'dec', scale: scaleOf(e.t) }, agg: e.agg }; }
   const c = numConv(e.t, 'dbl');
   return { f: (env) => { const v = e.f(env); return v === null ? null : -c(v); }, t: { k: 'dbl', fixed: e.t.fixed ?? null }, agg: e.agg };
@@ -873,17 +908,23 @@ function compileCast(n, scope) {
       throw notSupported(`CAST AS ${to.base}`);
   }
 }
+// reszta po liczbie: same spacje -> Note, inne znaki -> Warning (jak w MariaDB)
+function castRestWarn(what, s, rest) {
+  if (rest === '') return;
+  const msg = `Truncated incorrect ${what} value: '${s}'`;
+  if (/^\s*$/.test(rest)) warn(1292, msg, 'Note');
+  else warn(1292, msg);
+}
 function castStrToInt(s) {
   const m = /^\s*([+-]?\d+)/.exec(s);
   if (!m) { warn(1292, `Truncated incorrect INTEGER value: '${s}'`); return 0; }
-  const rest = s.slice(m[0].length);
-  if (!/^\s*$/.test(rest)) warn(1292, `Truncated incorrect INTEGER value: '${s}'`);
+  castRestWarn('INTEGER', s, s.slice(m[0].length));
   return Number(m[1]);
 }
 function castStrToDec(s) {
   const m = /^\s*([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/.exec(s);
   if (!m) { warn(1292, `Truncated incorrect DECIMAL value: '${s}'`); return Dec.fromInt(0); }
-  if (!/^\s*$/.test(s.slice(m[0].length))) warn(1292, `Truncated incorrect DECIMAL value: '${s}'`);
+  castRestWarn('DECIMAL', s, s.slice(m[0].length));
   return Dec.parse(m[1]);
 }
 
@@ -1108,7 +1149,7 @@ export function makeAccumulator(desc) {
           result: (st) => {
             if (st.s === null) return null;
             if (!isAvg) return st.s.rescale(outT.scale);
-            return st.s.div(Dec.fromInt(st.n), RT.divPrecisionIncrement).rescale(outT.scale);
+            return st.s.div(Dec.fromInt(st.n), RT.divPrecisionIncrement); // pełna precyzja wewnętrzna, zaokrąglenie przy wyświetlaniu
           },
         };
       }

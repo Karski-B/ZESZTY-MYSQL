@@ -7,7 +7,7 @@ import { planQuery } from './select.js';
 import { Scope, compileExpr } from './compile.js';
 import { RT, warn, note, toStr, convertTo, INT_INFO } from './types.js';
 import { Database, serializeTable, deserializeTable } from './catalog.js';
-import { printExpr } from './printer.js';
+import { printExpr, qi } from './printer.js';
 import { Dec } from './decimal.js';
 import { isKnownCollation, normalizeCollation, charsetOfCollation, CHARSET_DEFAULT_COLLATION } from './collation.js';
 import * as DML from './dml.js';
@@ -400,7 +400,8 @@ function makeCx(session, stmtSnaps) {
     server,
     ctes: null,
     planSubquery(q, scope) { return planQuery(q, this, scope); },
-    printExpr: (n) => printExpr(n),
+    // tekst wyrażenia w komunikatach błędów: kolumny z nazwą bazy i tabeli, jak w MariaDB ('`t1`.`uu`.`a` - 5')
+    printExpr: (n) => printExpr(n, { col: (c) => (c._res ? [c._res.db, c._res.alias, c._res.name] : [c.db, c.table, c.name]).filter(Boolean).map(qi).join('.') }),
     columnDefaultValue(def) { return DML.columnDefault(def, this); },
     touch(table) {
       if (!table || table.kind !== 'BASE TABLE') return;
@@ -417,6 +418,26 @@ function makeCx(session, stmtSnaps) {
 }
 
 const RESULTSET_TYPES = new Set(['select', 'union', 'values']);
+
+// Czy instrukcja odwołuje się do tabel? MariaDB czyści listę ostrzeżeń (SHOW WARNINGS) na początku
+// tylko takich instrukcji; inne czyszczą ją dopiero przy pierwszym nowym ostrzeżeniu lub błędzie.
+const TABLE_STMTS = new Set(['insert', 'update', 'delete', 'truncate', 'create_table', 'alter_table', 'drop_table', 'drop_view', 'create_view', 'create_index', 'drop_index', 'rename_table', 'describe', 'explain', 'table_maint']);
+const SHOW_WITHOUT_TABLES = new Set(['create_db', 'create_user', 'grants', 'warnings', 'errors', 'count_warnings', 'count_errors', 'privileges', 'processlist', 'empty']);
+const DIAGNOSTIC_SHOW = new Set(['warnings', 'errors', 'count_warnings', 'count_errors']);
+function hasTableRef(o, depth = 0) {
+  if (!o || typeof o !== 'object' || depth > 300) return false;
+  if (Array.isArray(o)) { for (const x of o) if (hasTableRef(x, depth + 1)) return true; return false; }
+  if (o.type === 'table' && typeof o.name === 'string') return true;
+  for (const k in o) { const v = o[k]; if (v && typeof v === 'object' && hasTableRef(v, depth + 1)) return true; }
+  return false;
+}
+export function stmtUsesTables(ast) {
+  if (!ast) return false;
+  if (TABLE_STMTS.has(ast.type)) return true;
+  if (ast.type === 'show') return !SHOW_WITHOUT_TABLES.has(ast.what);
+  if (ast.type === 'grant' || ast.type === 'revoke') return !!(ast.level && ast.level.kind === 'table');
+  return hasTableRef(ast);
+}
 
 export function executeOne(session, text, { internal = false, maxRows = null } = {}) {
   const server = session.server;
@@ -473,8 +494,9 @@ function errorResult(session, e, text, ast = null) {
 
 function finishOk(session, out, text, ast) {
   const warnings = RT.warnings.slice();
-  const keepDiag = ast.type === 'show' && ['warnings', 'errors', 'count_warnings', 'count_errors'].includes(ast.what);
-  if (!keepDiag) session.diagnostics = warnings;
+  const keepDiag = ast.type === 'show' && DIAGNOSTIC_SHOW.has(ast.what);
+  // lista ostrzeżeń: nowe ostrzeżenia zastępują stare; bez nowych – czyszczona tylko przez instrukcje używające tabel
+  if (!keepDiag && (warnings.length || stmtUsesTables(ast))) session.diagnostics = warnings;
   const res = { sql: text, stmtType: ast.type, warnings, warningCount: warnings.length };
   if (out && out.columns) {
     res.kind = 'resultset';

@@ -107,14 +107,18 @@ export class Dec {
     if (s > MAX_SCALE) { i = divRound(i, p10(s - MAX_SCALE)); s = MAX_SCALE; }
     return new Dec(i, s);
   }
-  // wynik ma skalę this.s + div_precision_increment
+  // Dzielenie jak do_div_mod w MariaDB: wynik liczony wewnętrznie na całych słowach po 9 cyfr
+  // i obcinany (nie zaokrąglany). Typ wyniku ma skalę this.s + div_precision_increment –
+  // do niej wartość jest zaokrąglana dopiero przy wyświetlaniu, zapisie i porównaniu.
   div(b, inc = DIV_PRECISION_INCREMENT) {
     if (b.i === 0n) return null;
-    const s = Math.min(this.s + inc, MAX_SCALE);
+    const f1 = Math.ceil(this.s / 9) * 9, f2 = Math.ceil(b.s / 9) * 9;
+    const incr = Math.max(0, inc - (f1 - this.s) - (f2 - b.s));
+    const s = Math.min(Math.ceil((f1 + f2 + incr) / 9) * 9, 81);
     // this.i/10^this.s / (b.i/10^b.s) = this.i*10^b.s / (b.i*10^this.s); wynik * 10^s
     const num = this.i * p10(b.s + s);
     const den = b.i * p10(this.s);
-    return new Dec(divRound(num, den), s);
+    return new Dec(num / den, s);
   }
   // reszta z dzielenia (znak jak dzielna)
   mod(b) {
