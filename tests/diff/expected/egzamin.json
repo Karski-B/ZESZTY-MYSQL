@@ -1,0 +1,1117 @@
+[
+ {
+  "sql": "CREATE TABLE kategorie (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, nazwa VARCHAR(40) NOT NULL)",
+  "kind": "ok",
+  "affectedRows": 0,
+  "insertId": 0,
+  "warnings": []
+ },
+ {
+  "sql": "CREATE TABLE produkty (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, nazwa VARCHAR(60) NOT NULL, cena DECIMAL(7,2) NOT NULL, ilosc INT DEFAULT 0, kategoria_id INT UNSIGNED, data_dodania DATE, FOREIGN KEY (kategoria_id) REFERENCES kategorie(id) ON DELETE SET NULL)",
+  "kind": "ok",
+  "affectedRows": 0,
+  "insertId": 0,
+  "warnings": []
+ },
+ {
+  "sql": "CREATE TABLE klienci (id INT AUTO_INCREMENT PRIMARY KEY, imie VARCHAR(30), nazwisko VARCHAR(40), miasto VARCHAR(30), data_urodzenia DATE)",
+  "kind": "ok",
+  "affectedRows": 0,
+  "insertId": 0,
+  "warnings": []
+ },
+ {
+  "sql": "CREATE TABLE zamowienia (id INT AUTO_INCREMENT PRIMARY KEY, klient_id INT NOT NULL, produkt_id INT UNSIGNED NOT NULL, ilosc INT NOT NULL DEFAULT 1, data_zam DATETIME, FOREIGN KEY (klient_id) REFERENCES klienci(id) ON DELETE CASCADE, FOREIGN KEY (produkt_id) REFERENCES produkty(id))",
+  "kind": "ok",
+  "affectedRows": 0,
+  "insertId": 0,
+  "warnings": []
+ },
+ {
+  "sql": "INSERT INTO kategorie (nazwa) VALUES ('Owoce'), ('Warzywa'), ('Nabiał'), ('Pieczywo')",
+  "kind": "ok",
+  "affectedRows": 4,
+  "insertId": 1,
+  "warnings": []
+ },
+ {
+  "sql": "INSERT INTO produkty (nazwa, cena, ilosc, kategoria_id, data_dodania) VALUES ('Jabłko', 2.50, 100, 1, '2024-01-10'), ('Gruszka', 3.20, 40, 1, '2024-02-01'), ('Marchew', 1.99, 0, 2, '2023-12-24'), ('Ser żółty', 24.90, 12, 3, '2024-03-05'), ('Mleko', 3.49, 60, 3, '2024-03-05'), ('Chleb', 5.00, 25, 4, NULL), ('Śliwka', 6.75, 8, 1, '2023-09-15'), ('Ziemniaki', 1.20, 300, 2, '2023-10-01')",
+  "kind": "ok",
+  "affectedRows": 8,
+  "insertId": 1,
+  "warnings": []
+ },
+ {
+  "sql": "INSERT INTO klienci (imie, nazwisko, miasto, data_urodzenia) VALUES ('Anna', 'Łącka', 'Kraków', '1990-05-12'), ('Bartosz', 'Zając', 'Łódź', '1985-11-30'), ('Celina', 'Adamska', 'Kraków', '2001-01-01'), ('Dawid', 'Śliwiński', NULL, '1999-07-07'), ('Ewa', 'adamczyk', 'Gdańsk', '1978-03-03')",
+  "kind": "ok",
+  "affectedRows": 5,
+  "insertId": 1,
+  "warnings": []
+ },
+ {
+  "sql": "INSERT INTO zamowienia (klient_id, produkt_id, ilosc, data_zam) VALUES (1, 1, 5, '2024-03-01 10:00:00'), (1, 4, 1, '2024-03-02 12:30:00'), (2, 2, 3, '2024-03-02 09:15:00'), (3, 1, 2, '2024-03-03 18:45:00'), (3, 5, 4, '2024-03-04 08:00:00'), (5, 8, 10, '2024-03-05 14:20:00'), (2, 4, 2, '2024-03-06 11:11:11')",
+  "kind": "ok",
+  "affectedRows": 7,
+  "insertId": 1,
+  "warnings": []
+ },
+ {
+  "sql": "SELECT nazwa, cena FROM produkty WHERE cena BETWEEN 2 AND 6 ORDER BY cena DESC",
+  "kind": "resultset",
+  "columns": [
+   "nazwa",
+   "cena"
+  ],
+  "rows": [
+   [
+    "Chleb",
+    "5.00"
+   ],
+   [
+    "Mleko",
+    "3.49"
+   ],
+   [
+    "Gruszka",
+    "3.20"
+   ],
+   [
+    "Jabłko",
+    "2.50"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT nazwisko, imie FROM klienci ORDER BY nazwisko",
+  "kind": "resultset",
+  "columns": [
+   "nazwisko",
+   "imie"
+  ],
+  "rows": [
+   [
+    "adamczyk",
+    "Ewa"
+   ],
+   [
+    "Adamska",
+    "Celina"
+   ],
+   [
+    "Śliwiński",
+    "Dawid"
+   ],
+   [
+    "Zając",
+    "Bartosz"
+   ],
+   [
+    "Łącka",
+    "Anna"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT nazwisko FROM klienci ORDER BY nazwisko DESC LIMIT 3",
+  "kind": "resultset",
+  "columns": [
+   "nazwisko"
+  ],
+  "rows": [
+   [
+    "Łącka"
+   ],
+   [
+    "Zając"
+   ],
+   [
+    "Śliwiński"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT nazwa FROM produkty WHERE nazwa LIKE '%ka' OR nazwa LIKE 'M____'",
+  "kind": "resultset",
+  "columns": [
+   "nazwa"
+  ],
+  "rows": [
+   [
+    "Gruszka"
+   ],
+   [
+    "Mleko"
+   ],
+   [
+    "Śliwka"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT nazwa FROM produkty WHERE nazwa NOT LIKE '%e%'",
+  "kind": "resultset",
+  "columns": [
+   "nazwa"
+  ],
+  "rows": [
+   [
+    "Jabłko"
+   ],
+   [
+    "Gruszka"
+   ],
+   [
+    "Śliwka"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT imie, nazwisko FROM klienci WHERE miasto IS NULL OR miasto = 'Łódź'",
+  "kind": "resultset",
+  "columns": [
+   "imie",
+   "nazwisko"
+  ],
+  "rows": [
+   [
+    "Bartosz",
+    "Zając"
+   ],
+   [
+    "Dawid",
+    "Śliwiński"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT COUNT(*) AS liczba, SUM(ilosc) AS razem, ROUND(AVG(cena), 2) AS srednia, MAX(cena), MIN(data_dodania) FROM produkty",
+  "kind": "resultset",
+  "columns": [
+   "liczba",
+   "razem",
+   "srednia",
+   "MAX(cena)",
+   "MIN(data_dodania)"
+  ],
+  "rows": [
+   [
+    "8",
+    "545",
+    "6.13",
+    "24.90",
+    "2023-09-15"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT k.nazwa, COUNT(p.id) AS ile, SUM(p.cena * p.ilosc) AS wartosc FROM kategorie k LEFT JOIN produkty p ON p.kategoria_id = k.id GROUP BY k.nazwa ORDER BY ile DESC, k.nazwa",
+  "kind": "resultset",
+  "columns": [
+   "nazwa",
+   "ile",
+   "wartosc"
+  ],
+  "rows": [
+   [
+    "Owoce",
+    "3",
+    "432.00"
+   ],
+   [
+    "Nabiał",
+    "2",
+    "508.20"
+   ],
+   [
+    "Warzywa",
+    "2",
+    "360.00"
+   ],
+   [
+    "Pieczywo",
+    "1",
+    "125.00"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT k.imie, k.nazwisko, p.nazwa, z.ilosc, z.ilosc * p.cena AS kwota FROM zamowienia z JOIN klienci k ON z.klient_id = k.id JOIN produkty p ON z.produkt_id = p.id ORDER BY kwota DESC",
+  "kind": "resultset",
+  "columns": [
+   "imie",
+   "nazwisko",
+   "nazwa",
+   "ilosc",
+   "kwota"
+  ],
+  "rows": [
+   [
+    "Bartosz",
+    "Zając",
+    "Ser żółty",
+    "2",
+    "49.80"
+   ],
+   [
+    "Anna",
+    "Łącka",
+    "Ser żółty",
+    "1",
+    "24.90"
+   ],
+   [
+    "Celina",
+    "Adamska",
+    "Mleko",
+    "4",
+    "13.96"
+   ],
+   [
+    "Anna",
+    "Łącka",
+    "Jabłko",
+    "5",
+    "12.50"
+   ],
+   [
+    "Ewa",
+    "adamczyk",
+    "Ziemniaki",
+    "10",
+    "12.00"
+   ],
+   [
+    "Bartosz",
+    "Zając",
+    "Gruszka",
+    "3",
+    "9.60"
+   ],
+   [
+    "Celina",
+    "Adamska",
+    "Jabłko",
+    "2",
+    "5.00"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT klienci.nazwisko, SUM(zamowienia.ilosc) FROM klienci INNER JOIN zamowienia ON klienci.id = zamowienia.klient_id GROUP BY klienci.nazwisko HAVING SUM(zamowienia.ilosc) > 3",
+  "kind": "resultset",
+  "columns": [
+   "nazwisko",
+   "SUM(zamowienia.ilosc)"
+  ],
+  "rows": [
+   [
+    "adamczyk",
+    "10"
+   ],
+   [
+    "Adamska",
+    "6"
+   ],
+   [
+    "Zając",
+    "5"
+   ],
+   [
+    "Łącka",
+    "6"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT nazwa, cena FROM produkty WHERE cena > (SELECT AVG(cena) FROM produkty)",
+  "kind": "resultset",
+  "columns": [
+   "nazwa",
+   "cena"
+  ],
+  "rows": [
+   [
+    "Ser żółty",
+    "24.90"
+   ],
+   [
+    "Śliwka",
+    "6.75"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT imie FROM klienci WHERE id IN (SELECT klient_id FROM zamowienia WHERE produkt_id = 4)",
+  "kind": "resultset",
+  "columns": [
+   "imie"
+  ],
+  "rows": [
+   [
+    "Anna"
+   ],
+   [
+    "Bartosz"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT imie FROM klienci WHERE id NOT IN (SELECT klient_id FROM zamowienia)",
+  "kind": "resultset",
+  "columns": [
+   "imie"
+  ],
+  "rows": [
+   [
+    "Dawid"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT k.imie FROM klienci k LEFT JOIN zamowienia z ON z.klient_id = k.id WHERE z.id IS NULL",
+  "kind": "resultset",
+  "columns": [
+   "imie"
+  ],
+  "rows": [
+   [
+    "Dawid"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT nazwa FROM produkty p WHERE EXISTS (SELECT 1 FROM zamowienia z WHERE z.produkt_id = p.id) ORDER BY nazwa",
+  "kind": "resultset",
+  "columns": [
+   "nazwa"
+  ],
+  "rows": [
+   [
+    "Gruszka"
+   ],
+   [
+    "Jabłko"
+   ],
+   [
+    "Mleko"
+   ],
+   [
+    "Ser żółty"
+   ],
+   [
+    "Ziemniaki"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT DISTINCT miasto FROM klienci ORDER BY miasto",
+  "kind": "resultset",
+  "columns": [
+   "miasto"
+  ],
+  "rows": [
+   [
+    null
+   ],
+   [
+    "Gdańsk"
+   ],
+   [
+    "Kraków"
+   ],
+   [
+    "Łódź"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT COUNT(DISTINCT miasto), COUNT(miasto), COUNT(*) FROM klienci",
+  "kind": "resultset",
+  "columns": [
+   "COUNT(DISTINCT miasto)",
+   "COUNT(miasto)",
+   "COUNT(*)"
+  ],
+  "rows": [
+   [
+    "3",
+    "4",
+    "5"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT imie, YEAR(data_urodzenia) AS rok, MONTH(data_urodzenia) AS mies FROM klienci WHERE YEAR(data_urodzenia) < 1995",
+  "kind": "resultset",
+  "columns": [
+   "imie",
+   "rok",
+   "mies"
+  ],
+  "rows": [
+   [
+    "Anna",
+    "1990",
+    "5"
+   ],
+   [
+    "Bartosz",
+    "1985",
+    "11"
+   ],
+   [
+    "Ewa",
+    "1978",
+    "3"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT CONCAT(imie, ' ', UPPER(nazwisko)) AS osoba, LENGTH(imie), SUBSTRING(nazwisko, 1, 3) FROM klienci",
+  "kind": "resultset",
+  "columns": [
+   "osoba",
+   "LENGTH(imie)",
+   "SUBSTRING(nazwisko, 1, 3)"
+  ],
+  "rows": [
+   [
+    "Anna ŁĄCKA",
+    "4",
+    "Łąc"
+   ],
+   [
+    "Bartosz ZAJĄC",
+    "7",
+    "Zaj"
+   ],
+   [
+    "Celina ADAMSKA",
+    "6",
+    "Ada"
+   ],
+   [
+    "Dawid ŚLIWIŃSKI",
+    "5",
+    "Śli"
+   ],
+   [
+    "Ewa ADAMCZYK",
+    "3",
+    "ada"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT nazwa, IF(ilosc > 0, 'dostępny', 'brak') AS stan, CASE WHEN cena < 3 THEN 'tani' WHEN cena < 10 THEN 'średni' ELSE 'drogi' END AS grupa FROM produkty",
+  "kind": "resultset",
+  "columns": [
+   "nazwa",
+   "stan",
+   "grupa"
+  ],
+  "rows": [
+   [
+    "Jabłko",
+    "dostępny",
+    "tani"
+   ],
+   [
+    "Gruszka",
+    "dostępny",
+    "średni"
+   ],
+   [
+    "Marchew",
+    "brak",
+    "tani"
+   ],
+   [
+    "Ser żółty",
+    "dostępny",
+    "drogi"
+   ],
+   [
+    "Mleko",
+    "dostępny",
+    "średni"
+   ],
+   [
+    "Chleb",
+    "dostępny",
+    "średni"
+   ],
+   [
+    "Śliwka",
+    "dostępny",
+    "średni"
+   ],
+   [
+    "Ziemniaki",
+    "dostępny",
+    "tani"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT kategoria_id, GROUP_CONCAT(nazwa ORDER BY nazwa SEPARATOR ', ') FROM produkty GROUP BY kategoria_id",
+  "kind": "resultset",
+  "columns": [
+   "kategoria_id",
+   "GROUP_CONCAT(nazwa ORDER BY nazwa SEPARATOR ', ')"
+  ],
+  "rows": [
+   [
+    "1",
+    "Gruszka, Jabłko, Śliwka"
+   ],
+   [
+    "2",
+    "Marchew, Ziemniaki"
+   ],
+   [
+    "3",
+    "Mleko, Ser żółty"
+   ],
+   [
+    "4",
+    "Chleb"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT DATE_FORMAT(data_zam, '%d.%m.%Y') AS dzien, COUNT(*) FROM zamowienia GROUP BY DATE(data_zam)",
+  "kind": "resultset",
+  "columns": [
+   "dzien",
+   "COUNT(*)"
+  ],
+  "rows": [
+   [
+    "01.03.2024",
+    "1"
+   ],
+   [
+    "02.03.2024",
+    "2"
+   ],
+   [
+    "03.03.2024",
+    "1"
+   ],
+   [
+    "04.03.2024",
+    "1"
+   ],
+   [
+    "05.03.2024",
+    "1"
+   ],
+   [
+    "06.03.2024",
+    "1"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT nazwa, data_dodania FROM produkty WHERE data_dodania >= '2024-01-01' AND data_dodania < '2024-03-01'",
+  "kind": "resultset",
+  "columns": [
+   "nazwa",
+   "data_dodania"
+  ],
+  "rows": [
+   [
+    "Jabłko",
+    "2024-01-10"
+   ],
+   [
+    "Gruszka",
+    "2024-02-01"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT imie, nazwisko FROM klienci WHERE nazwisko = \"adamczyk\"",
+  "kind": "resultset",
+  "columns": [
+   "imie",
+   "nazwisko"
+  ],
+  "rows": [
+   [
+    "Ewa",
+    "adamczyk"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT * FROM klienci WHERE miasto = NULL",
+  "kind": "resultset",
+  "columns": [
+   "id",
+   "imie",
+   "nazwisko",
+   "miasto",
+   "data_urodzenia"
+  ],
+  "rows": [],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT nazwa AS n FROM produkty WHERE n = 'Mleko'",
+  "kind": "error",
+  "error": {
+   "code": 1054,
+   "message": "Unknown column 'n' in 'where clause'"
+  },
+  "warnings": []
+ },
+ {
+  "sql": "SELECT nazwa, cena * 1.23 AS brutto FROM produkty ORDER BY brutto LIMIT 2",
+  "kind": "resultset",
+  "columns": [
+   "nazwa",
+   "brutto"
+  ],
+  "rows": [
+   [
+    "Ziemniaki",
+    "1.4760"
+   ],
+   [
+    "Marchew",
+    "2.4477"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT id FROM produkty JOIN kategorie ON produkty.kategoria_id = kategorie.id",
+  "kind": "error",
+  "error": {
+   "code": 1052,
+   "message": "Column 'id' in field list is ambiguous"
+  },
+  "warnings": []
+ },
+ {
+  "sql": "SELECT nazwa, MAX(cena) FROM produkty",
+  "kind": "resultset",
+  "columns": [
+   "nazwa",
+   "MAX(cena)"
+  ],
+  "rows": [
+   [
+    "Jabłko",
+    "24.90"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT nazwa cena FROM produkty LIMIT 1",
+  "kind": "resultset",
+  "columns": [
+   "cena"
+  ],
+  "rows": [
+   [
+    "Jabłko"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT nazwa, FROM produkty",
+  "kind": "error",
+  "error": {
+   "code": 1064,
+   "message": "You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near 'FROM produkty' at line 1"
+  },
+  "warnings": []
+ },
+ {
+  "sql": "SELECT * FORM produkty",
+  "kind": "error",
+  "error": {
+   "code": 1064,
+   "message": "You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near 'FORM produkty' at line 1"
+  },
+  "warnings": []
+ },
+ {
+  "sql": "SELECT * FROM produkty WHERE",
+  "kind": "error",
+  "error": {
+   "code": 1064,
+   "message": "You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near '' at line 1"
+  },
+  "warnings": []
+ },
+ {
+  "sql": "INSERT INTO produkty (nazwa, cena) VALUES ('Banan', 4.10), ('Kiwi')",
+  "kind": "error",
+  "error": {
+   "code": 1136,
+   "message": "Column count doesn't match value count at row 2"
+  },
+  "warnings": []
+ },
+ {
+  "sql": "INSERT INTO produkty (nazwa, cena) VALUE ('Banan', 4.10)",
+  "kind": "ok",
+  "affectedRows": 1,
+  "insertId": 9,
+  "warnings": []
+ },
+ {
+  "sql": "INSERT INTO produkty VALUES ('Banan', 4.10)",
+  "kind": "error",
+  "error": {
+   "code": 1136,
+   "message": "Column count doesn't match value count at row 1"
+  },
+  "warnings": []
+ },
+ {
+  "sql": "INSERT INTO produkty (nazwa, cena, kategoria_id) VALUES ('Mango', 9.99, 7)",
+  "kind": "error",
+  "error": {
+   "code": 1452,
+   "message": "Cannot add or update a child row: a foreign key constraint fails (`difftest`.`produkty`, CONSTRAINT `produkty_ibfk_1` FOREIGN KEY (`kategoria_id`) REFERENCES `kategorie` (`id`) ON DELETE SET NULL)"
+  },
+  "warnings": []
+ },
+ {
+  "sql": "UPDATE produkty SET cena = cena * 1.1 WHERE kategoria_id = 1",
+  "kind": "ok",
+  "affectedRows": 3,
+  "insertId": 0,
+  "warnings": [
+   {
+    "level": "Note",
+    "code": 1265,
+    "message": "Data truncated for column 'cena' at row 3"
+   }
+  ]
+ },
+ {
+  "sql": "SELECT nazwa, cena FROM produkty WHERE kategoria_id = 1",
+  "kind": "resultset",
+  "columns": [
+   "nazwa",
+   "cena"
+  ],
+  "rows": [
+   [
+    "Jabłko",
+    "2.75"
+   ],
+   [
+    "Gruszka",
+    "3.52"
+   ],
+   [
+    "Śliwka",
+    "7.43"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "UPDATE produkty SET ilosc = ilosc - 5 WHERE nazwa = 'Marchew'",
+  "kind": "ok",
+  "affectedRows": 1,
+  "insertId": 0,
+  "warnings": []
+ },
+ {
+  "sql": "UPDATE klienci SET miasto = 'Poznań' WHERE miasto IS NULL",
+  "kind": "ok",
+  "affectedRows": 1,
+  "insertId": 0,
+  "warnings": []
+ },
+ {
+  "sql": "DELETE FROM kategorie WHERE id = 4",
+  "kind": "ok",
+  "affectedRows": 1,
+  "insertId": 0,
+  "warnings": []
+ },
+ {
+  "sql": "SELECT nazwa, kategoria_id FROM produkty WHERE nazwa = 'Chleb'",
+  "kind": "resultset",
+  "columns": [
+   "nazwa",
+   "kategoria_id"
+  ],
+  "rows": [
+   [
+    "Chleb",
+    null
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "DELETE FROM produkty WHERE id = 1",
+  "kind": "error",
+  "error": {
+   "code": 1451,
+   "message": "Cannot delete or update a parent row: a foreign key constraint fails (`difftest`.`zamowienia`, CONSTRAINT `zamowienia_ibfk_2` FOREIGN KEY (`produkt_id`) REFERENCES `produkty` (`id`))"
+  },
+  "warnings": []
+ },
+ {
+  "sql": "DELETE FROM klienci WHERE id = 1",
+  "kind": "ok",
+  "affectedRows": 1,
+  "insertId": 0,
+  "warnings": []
+ },
+ {
+  "sql": "SELECT COUNT(*) FROM zamowienia",
+  "kind": "resultset",
+  "columns": [
+   "COUNT(*)"
+  ],
+  "rows": [
+   [
+    "5"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "INSERT INTO kategorie (nazwa) SELECT DISTINCT miasto FROM klienci WHERE miasto LIKE 'K%'",
+  "kind": "ok",
+  "affectedRows": 1,
+  "insertId": 5,
+  "warnings": []
+ },
+ {
+  "sql": "SELECT * FROM kategorie",
+  "kind": "resultset",
+  "columns": [
+   "id",
+   "nazwa"
+  ],
+  "rows": [
+   [
+    "1",
+    "Owoce"
+   ],
+   [
+    "2",
+    "Warzywa"
+   ],
+   [
+    "3",
+    "Nabiał"
+   ],
+   [
+    "5",
+    "Kraków"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "CREATE VIEW drogie AS SELECT nazwa, cena FROM produkty WHERE cena > 5",
+  "kind": "ok",
+  "affectedRows": 0,
+  "insertId": 0,
+  "warnings": []
+ },
+ {
+  "sql": "SELECT * FROM drogie ORDER BY cena",
+  "kind": "resultset",
+  "columns": [
+   "nazwa",
+   "cena"
+  ],
+  "rows": [
+   [
+    "Śliwka",
+    "7.43"
+   ],
+   [
+    "Ser żółty",
+    "24.90"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "ALTER TABLE klienci ADD COLUMN email VARCHAR(100) UNIQUE",
+  "kind": "ok",
+  "affectedRows": 0,
+  "insertId": 0,
+  "warnings": []
+ },
+ {
+  "sql": "ALTER TABLE klienci ADD telefon CHAR(9) AFTER nazwisko, DROP COLUMN data_urodzenia",
+  "kind": "ok",
+  "affectedRows": 0,
+  "insertId": 0,
+  "warnings": []
+ },
+ {
+  "sql": "ALTER TABLE produkty CHANGE cena cena_netto DECIMAL(8,2) NOT NULL",
+  "kind": "ok",
+  "affectedRows": 9,
+  "insertId": 0,
+  "warnings": []
+ },
+ {
+  "sql": "ALTER TABLE zamowienia ADD CONSTRAINT fk_test FOREIGN KEY (ilosc) REFERENCES kategorie(id)",
+  "kind": "error",
+  "error": {
+   "code": 1005,
+   "message": "Can't create table `difftest`.`zamowienia` (errno: 150 \"Foreign key constraint is incorrectly formed\")"
+  },
+  "warnings": [
+   {
+    "level": "Warning",
+    "code": 150,
+    "message": "Alter  table `difftest`.`zamowienia` with foreign key `fk_test` constraint failed. Field type or character set for column 'ilosc' does not match referenced column 'id'."
+   },
+   {
+    "level": "Warning",
+    "code": 1215,
+    "message": "Cannot add foreign key constraint for `zamowienia`"
+   }
+  ]
+ },
+ {
+  "sql": "DESCRIBE klienci",
+  "kind": "resultset",
+  "columns": [
+   "Field",
+   "Type",
+   "Null",
+   "Key",
+   "Default",
+   "Extra"
+  ],
+  "rows": [
+   [
+    "id",
+    "int(11)",
+    "NO",
+    "PRI",
+    null,
+    "auto_increment"
+   ],
+   [
+    "imie",
+    "varchar(30)",
+    "YES",
+    "",
+    null,
+    ""
+   ],
+   [
+    "nazwisko",
+    "varchar(40)",
+    "YES",
+    "",
+    null,
+    ""
+   ],
+   [
+    "telefon",
+    "char(9)",
+    "YES",
+    "",
+    null,
+    ""
+   ],
+   [
+    "miasto",
+    "varchar(30)",
+    "YES",
+    "",
+    null,
+    ""
+   ],
+   [
+    "email",
+    "varchar(100)",
+    "YES",
+    "UNI",
+    null,
+    ""
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SHOW TABLES",
+  "kind": "resultset",
+  "columns": [
+   "Tables_in_difftest"
+  ],
+  "rows": [
+   [
+    "drogie"
+   ],
+   [
+    "kategorie"
+   ],
+   [
+    "klienci"
+   ],
+   [
+    "produkty"
+   ],
+   [
+    "zamowienia"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "DROP TABLE kategorie",
+  "kind": "error",
+  "error": {
+   "code": 1451,
+   "message": "Cannot delete or update a parent row: a foreign key constraint fails"
+  },
+  "warnings": []
+ },
+ {
+  "sql": "DROP VIEW drogie",
+  "kind": "ok",
+  "affectedRows": 0,
+  "insertId": 0,
+  "warnings": []
+ }
+]

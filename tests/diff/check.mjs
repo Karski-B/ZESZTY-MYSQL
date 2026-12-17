@@ -32,6 +32,9 @@ function cmp(exp, got) {
     return d;
   }
   if (exp.kind === 'error') {
+    // znana różnica wersji: MariaDB 10.4 przy ALTER TABLE ... ADD FOREIGN KEY podaje nazwę tabeli tymczasowej `#sql-...`,
+    // a 10.11 (na której nagrywamy) – nazwę zmienianej tabeli
+    if (exp.error.code === 1005 && /^ALTER/i.test(exp.sql)) got = { ...got, error: { ...got.error, message: got.error.message.replace(/`#sql-[0-9a-f_]+`/, () => (/`\.(`[^`]+`)/.exec(exp.error.message) || [])[1] || '') } };
     if (exp.error.code !== got.error.code || exp.error.message !== got.error.message) d.push(`błąd: oczekiwano ${exp.error.code} ${exp.error.message}\n            jest ${got.error.code} ${got.error.message}`);
   } else if (exp.kind === 'resultset') {
     // Cardinality w SHOW INDEX to szacunek statystyk InnoDB (aktualizowany w tle) – nie porównujemy

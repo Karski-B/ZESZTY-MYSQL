@@ -483,7 +483,10 @@ function errorResult(session, e, text, ast = null) {
     e = new SqlError(1105, 'HY000', 'Symulator: błąd wewnętrzny – ' + (e && e.message ? e.message : String(e)));
   }
   const warnings = RT.warnings.slice();
-  session.diagnostics = [...warnings, { level: 'Error', code: e.code, message: e.message }];
+  // ostrzeżenia zgłaszane po błędzie (np. 1215 po 1005 przy kluczu obcym)
+  const after = e.afterWarnings || [];
+  session.diagnostics = [...warnings, { level: 'Error', code: e.code, message: e.message }, ...after];
+  warnings.push(...after);
   session.rowCount = -1;
   return {
     kind: 'error', sql: text, stmtType: ast ? ast.type : null,

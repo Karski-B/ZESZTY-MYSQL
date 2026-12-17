@@ -380,7 +380,15 @@ function nextFkName(t, server, original) {
 }
 
 function addForeignKey(t, fk, cx, { ddlName, original = null, ifNotExists = false }) {
-  const fail = (errno) => err(1005, ddlName, errno === 121 ? '121 "Duplicate key on write or update"' : '150 "Foreign key constraint is incorrectly formed"');
+  // błąd 1005 jak w InnoDB: przed nim ostrzeżenie 150 z przyczyną, po nim ostrzeżenie 1215
+  const ref = fk.name ? qi(fk.name) : `(${fk.columns.join(', ')})`;
+  const head = `${original ? 'Alter' : 'Create'}  table ${qi(t.db)}.${qi(t.name)}`;
+  const fail = (errno, reason = null, noWith = false) => {
+    if (reason) warn(150, `${head} ${noWith ? '' : 'with '}foreign key ${ref} constraint failed. ${reason}`);
+    const e = err(1005, ddlName, errno === 121 ? '121 "Duplicate key on write or update"' : '150 "Foreign key constraint is incorrectly formed"');
+    e.afterWarnings = [{ level: 'Warning', code: 1215, message: `Cannot add foreign key constraint for ${qi(t.name)}` }];
+    return e;
+  };
   if (t.engine !== 'InnoDB') return null; // MyISAM i inne silniki ignorują klucze obce
   if (fk.name && ifNotExists && t.fks.some((x) => lc(x.name) === lc(fk.name))) {
     note(1826, `Duplicate foreign key constraint name '${fk.name}'`);
@@ -401,20 +409,24 @@ function addForeignKey(t, fk, cx, { ddlName, original = null, ifNotExists = fals
   const checks = cx.session.fkChecks();
   let refColumns = fk.refColumns.slice();
   if (!parent || parent.kind !== 'BASE TABLE') {
-    if (checks) throw fail(150);
+    if (checks) throw fail(150, `Referenced table ${qi(refDb)}.${qi(refTable)} not found in the data dictionary.`);
   } else {
     if (!refColumns.length) throw fail(150);
     const pcols = refColumns.map((n) => parent.col(n));
-    if (pcols.some((c) => !c)) throw fail(150);
+    const missing = refColumns.findIndex((n, i) => !pcols[i]);
+    if (missing >= 0) throw fail(150, `Column ${refColumns[missing]} was not found.`, true);
     refColumns = pcols.map((c) => c.name);
     if (parent.engine !== 'InnoDB') throw fail(150);
-    if (!hasIndexPrefix(parent, refColumns)) throw fail(150);
-    for (let i = 0; i < childCols.length; i++) if (!fkTypesCompatible(childCols[i], pcols[i])) throw fail(150);
+    if (!hasIndexPrefix(parent, refColumns)) throw fail(150, 'There is no index in the referenced table where the referenced columns appear as the first columns.');
+    for (let i = 0; i < childCols.length; i++) if (!fkTypesCompatible(childCols[i], pcols[i])) throw fail(150, `Field type or character set for column '${childCols[i].name}' does not match referenced column '${pcols[i].name}'.`);
   }
-  if ((fk.onDelete === 'SET NULL' || fk.onUpdate === 'SET NULL') && childCols.some((c) => !c.nullable)) throw fail(150);
+  const notNullSetNull = (fk.onDelete === 'SET NULL' || fk.onUpdate === 'SET NULL') ? childCols.find((c) => !c.nullable) : null;
+  if (notNullSetNull) throw fail(150, `You have defined a SET NULL condition but column '${notNullSetNull.name}' is defined as NOT NULL.`);
   if (fk.onDelete === 'SET DEFAULT' || fk.onUpdate === 'SET DEFAULT') throw fail(150);
   let name = fk.name;
   if (name) {
+    // ta sama nazwa dwa razy w jednym CREATE TABLE: errno 150; nazwa zajęta w innej tabeli: errno 121
+    if (!original && t.fks.some((x) => lc(x.name) === lc(name))) throw fail(150);
     if (constraintNameTaken(cx.server, t.db, name, t, original)) throw fail(121);
   } else name = nextFkName(t, cx.server, original);
   if (!hasIndexPrefix(t, childCols.map((c) => c.name))) {
@@ -657,7 +669,7 @@ export function execDropTable(st, cx) {
     cx.server.schemaChanged = true;
   }
   if (missing.length) {
-    if (st.ifExists) for (const m of missing) note(1051, `Unknown table '${m}'`);
+    if (st.ifExists) note(1051, `Unknown table '${missing.join(',')}'`);
     else if (!fkError) throw err(1051, missing.join(','));
   }
   if (fkError) throw fkError;
@@ -679,8 +691,8 @@ export function execDropView(st, cx) {
     cx.server.schemaChanged = true;
   }
   if (missing.length) {
-    if (st.ifExists) for (const m of missing) note(1051, `Unknown table '${m}'`);
-    else throw err(1051, missing.join(','));
+    if (st.ifExists) note(4092, `Unknown VIEW: '${missing.join(',')}'`);
+    else throw err(4092, missing.join(','));
   }
   return { affectedRows: 0 };
 }

@@ -154,6 +154,7 @@ const E = {
   1846: ['0A000', '%s is not supported. Reason: %s. Try %s.'],
   3780: ['HY000', "Referencing column '%s' and referenced column '%s' in foreign key constraint '%s' are incompatible."],
   4025: ['23000', 'CONSTRAINT %s failed for %s'],
+  4092: ['42S02', "Unknown VIEW: '%s'"],
   1172: ['42000', 'Result consisted of more than one row'],
   1329: ['02000', 'No data - zero rows fetched, selected, or processed'],
   1973: ['HY000', "Can't create user '%s'@'%s'; it already exists"],

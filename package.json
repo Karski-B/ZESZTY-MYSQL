@@ -6,8 +6,8 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test tests/",
-    "test:diff": "node tests/diff/run-diff.mjs"
+    "test": "node tests/diff/check.mjs",
+    "test:capture": "node tests/diff/capture.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.24.0"
