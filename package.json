@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node tests/diff/check.mjs",
+    "test": "node tests/diff/check.mjs && node tests/tasks.mjs",
     "test:capture": "node tests/diff/capture.mjs"
   },
   "devDependencies": {

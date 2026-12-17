@@ -249,7 +249,7 @@ export function hintFor(e, sql = '') {
       const tips = [];
       if (near === '') tips.push('Zapytanie urywa się za wcześnie – sprawdź, czy domknięte są nawiasy i apostrofy oraz czy nie brakuje fragmentu na końcu (np. wartości po WHERE).');
       else tips.push(`Serwer „zgubił się” na fragmencie: „${near.slice(0, 40)}${near.length > 40 ? '…' : ''}”. Błąd jest zwykle tuż przed tym miejscem albo na jego początku.`);
-      if (/^\s*FORM\b/i.test(near) || /\bFORM\b/i.test(sql)) tips.push('Czy na pewno napisałeś FROM (a nie FORM)?');
+      if (/^\s*FORM\b/i.test(near) || /\bFORM\b/i.test(sql)) tips.push('Czy na pewno jest tam FROM (a nie FORM)?');
       else {
         const core = near.replace(/\.\.\.$/, '');
         const at = core ? sql.lastIndexOf(core) : -1;
@@ -270,13 +270,13 @@ export function hintFor(e, sql = '') {
     case 1054: {
       const col = q(/Unknown column '([^']*)'/);
       const where = q(/in '([^']*)'$/);
-      let t = `Kolumna „${col}” nie istnieje w użytych tabelach. Sprawdź pisownię (zakładka Struktura) i czy dołączyłeś właściwą tabelę.`;
+      let t = `Kolumna „${col}” nie istnieje w użytych tabelach. Sprawdź pisownię (zakładka Struktura) i czy dołączono właściwą tabelę.`;
       if (where === 'where clause') t += ' Pamiętaj: w WHERE nie można używać aliasów z listy SELECT, a tekst trzeba ująć w apostrofy, np. WHERE imie = \'Jan\'.';
       if (/^[A-ZĄĆĘŁŃÓŚŹŻ]/.test(col) && where === 'where clause') t += ` Jeśli „${col}” to wartość tekstowa, napisz '${col}'.`;
       return t;
     }
     case 1052: return `Kolumna „${q(/Column '([^']*)'/)}” występuje w kilku złączonych tabelach. Poprzedź ją nazwą tabeli lub aliasu, np. tabela.${q(/Column '([^']*)'/)}.`;
-    case 1146: return 'Taka tabela nie istnieje w wybranej bazie. Sprawdź nazwę i czy wybrałeś właściwą bazę danych w lewym panelu (albo czy import się udał).';
+    case 1146: return 'Taka tabela nie istnieje w wybranej bazie. Sprawdź nazwę i czy w lewym panelu wybrana jest właściwa baza danych (albo czy import się udał).';
     case 1046: return 'Nie wybrano bazy danych. Kliknij nazwę bazy w lewym panelu phpMyAdmin (albo użyj USE nazwa_bazy;) i dopiero wtedy wykonaj zapytanie lub import.';
     case 1049: return 'Nie ma takiej bazy danych. Najpierw ją utwórz (CREATE DATABASE lub zakładka Bazy danych).';
     case 1007: return 'Baza o tej nazwie już istnieje. Możesz jej użyć albo najpierw ją usunąć (DROP DATABASE).';

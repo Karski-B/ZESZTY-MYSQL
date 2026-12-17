@@ -35,9 +35,12 @@
 @media (max-width: 760px) {
   .xc-mid { flex-direction: column; }
   .xc-side { flex-direction: row; flex-wrap: wrap; width: auto; }
-  .xc-grid { grid-template-columns: 30px 1fr 0 0 auto; }
-  .xc-pid, .xc-port, .xc-h:nth-child(3), .xc-h:nth-child(4) { display: none; }
-  .xbtn { min-width: 44px; padding: 4px 4px; }
+  .xc-grid { grid-template-columns: 18px minmax(52px, 1fr) auto; gap: 4px; padding: 4px; }
+  .xc-pid, .xc-port, .xc-h { display: none; }
+  .xc-actions { gap: 3px; }
+  .xbtn { min-width: 40px; padding: 5px 3px; font-size: 11.5px; }
+  .xc-name { padding: 3px 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .xc-title { font-size: 16px; }
 }
 
 /* ---------------------------------------------------------------- terminal */

@@ -66,7 +66,7 @@ function insertBlock(t, rows, { complete = true, ignore = false } = {}) {
  */
 export function pmaDump(server, session, dbs, opts = {}) {
   const o = { structure: true, data: true, dropTable: false, createDb: false, ifNotExists: false, ...opts };
-  const now = new Date();
+  const now = o.date || new Date();
   const L = [];
   L.push('-- phpMyAdmin SQL Dump', '-- version 5.2.1', '-- https://www.phpmyadmin.net/', '--', '-- Host: 127.0.0.1',
     `-- Czas generowania: ${p2(now.getDate())} ${MONTHS_PL[now.getMonth()]} ${now.getFullYear()}, ${p2(now.getHours())}:${p2(now.getMinutes())}`,

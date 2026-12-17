@@ -134,7 +134,7 @@ export function openNotepad(app, path = null, opts = {}) {
     Edycja: [['Zaznacz wszystko', 'Ctrl+A', () => { ta.focus(); ta.select(); }], ['Godzina/data', 'F5', () => insertText(new Date().toLocaleString('pl-PL'))]],
     Format: [['Zawijanie wierszy', '', () => { wrap = !wrap; ta.setAttribute('wrap', wrap ? 'soft' : 'off'); ta.classList.toggle('wrap', wrap); }]],
     Widok: [['Powiększ', 'Ctrl+Plus', () => zoom(1)], ['Pomniejsz', 'Ctrl+Minus', () => zoom(-1)], ['Przywróć domyślne powiększenie', 'Ctrl+0', () => zoom(0)]],
-    Pomoc: [['Informacje o Notatniku', '', () => app.wm.alert('Notatnik (symulator). Zapisuj tu swoje kwerendy – plik kwerendy.txt leży na pulpicie i można go sprawdzić w oknie „Zadania INF.03”.', { title: 'Notatnik' })]],
+    Pomoc: [['Informacje o Notatniku', '', () => app.wm.alert('Notatnik (symulator). Zapisuj tu swoje kwerendy – plik kwerendy.txt każdego arkusza leży w jego folderze na pulpicie (np. INF03_schronisko) i można go sprawdzić w oknie „Zadania INF.03”.', { title: 'Notatnik' })]],
   };
   let fontSize = 15;
   const zoom = (d) => { fontSize = d === 0 ? 15 : Math.min(32, Math.max(9, fontSize + d * 2)); ta.style.fontSize = fontSize + 'px'; };

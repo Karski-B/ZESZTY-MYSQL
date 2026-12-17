@@ -201,7 +201,7 @@ class MysqlClient {
       this.session = state.server.createSession({ user: o.user, host: 'localhost', password: password || '', checkPassword: true, kind: 'cli' });
     } catch (e) {
       this.w(`ERROR ${e.code} (${e.sqlstate}): ${e.message}`);
-      if (e.code === 1045) this.hint(o.user === 'ODBC' ? 'Nie podałeś użytkownika – na Windows klient próbuje zalogować się jako ODBC. Użyj: mysql -u root' : 'Sprawdź nazwę użytkownika i hasło. W XAMPP konto root domyślnie nie ma hasła: mysql -u root');
+      if (e.code === 1045) this.hint(o.user === 'ODBC' ? 'Nie podano użytkownika – na Windows klient próbuje zalogować się jako ODBC. Użyj: mysql -u root' : 'Sprawdź nazwę użytkownika i hasło. W XAMPP konto root domyślnie nie ma hasła: mysql -u root');
       this.finish();
       return;
     }

@@ -51,7 +51,6 @@ export function initState() {
   if (sv) Object.assign(state.services, sv);
   Object.assign(state.settings, load('settings', {}));
   vfs.load();
-  if (!vfs.exists(`${DESKTOP}\\kwerendy.txt`)) vfs.write(`${DESKTOP}\\kwerendy.txt`, '');
 }
 
 export const saveServerSoon = debounce(() => saveServerNow(), 400);

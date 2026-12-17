@@ -134,7 +134,7 @@ function welcome(app) {
     h('ol',
       h('li', 'W oknie ', h('b', 'XAMPP Control Panel'), ' kliknij ', h('b', 'Start'), ' przy Apache i MySQL.'),
       h('li', 'Kliknij ', h('b', 'Admin'), ' przy MySQL – otworzy się phpMyAdmin.'),
-      h('li', 'Otwórz ', h('b', 'Zadania INF.03'), ' i wybierz arkusz. Kwerendy zapisuj w Notatniku w pliku ', h('b', 'kwerendy.txt'), ' na pulpicie – potem kliknij „Sprawdź”.')),
+      h('li', 'Otwórz ', h('b', 'Zadania INF.03'), ' i wybierz arkusz. Na pulpicie pojawi się folder arkusza (np. ', h('b', 'INF03_schronisko'), ') z plikiem bazy i plikiem ', h('b', 'kwerendy.txt'), ' na Twoje zapytania. Każde zapytanie możesz sprawdzić od razu albo wszystkie naraz z pliku.')),
     h('p.muted', 'Wszystko działa w Twojej przeglądarce i zapisuje się automatycznie. To nieoficjalny symulator do nauki – nie jest produktem Apache Friends (XAMPP), projektu phpMyAdmin ani MariaDB Foundation.'));
   return app.wm.modal({ title: 'Witaj w symulatorze XAMPP + MySQL', body, buttons: [{ label: 'Otwórz zadania', value: 'tasks', primary: true }, { label: 'Zamknij', value: null, cancel: true }] }).then((v) => { if (v === 'tasks') app.openTasks(); });
 }
