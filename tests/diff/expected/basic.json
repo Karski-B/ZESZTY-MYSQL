@@ -1,0 +1,860 @@
+[
+ {
+  "sql": "CREATE TABLE klienci (id INT AUTO_INCREMENT PRIMARY KEY, imie VARCHAR(30) NOT NULL, nazwisko VARCHAR(40) NOT NULL, miasto VARCHAR(30), wiek TINYINT UNSIGNED, data_rej DATE, saldo DECIMAL(8,2) DEFAULT 0)",
+  "kind": "ok",
+  "affectedRows": 0,
+  "insertId": 0,
+  "warnings": []
+ },
+ {
+  "sql": "INSERT INTO klienci (imie, nazwisko, miasto, wiek, data_rej, saldo) VALUES ('Anna','Nowak','Kraków',25,'2023-01-15',120.50),('Jan','Kowalski','Warszawa',41,'2022-11-03',0),('Ewa','Wiśniewska','Kraków',33,'2023-05-20',1500),('Piotr','Zieliński',NULL,19,'2024-02-29',-20.25),('Łukasz','Ąbacki','Gdańsk',57,'2021-07-07',99.99)",
+  "kind": "ok",
+  "affectedRows": 5,
+  "insertId": 1,
+  "warnings": []
+ },
+ {
+  "sql": "SELECT * FROM klienci",
+  "kind": "resultset",
+  "columns": [
+   "id",
+   "imie",
+   "nazwisko",
+   "miasto",
+   "wiek",
+   "data_rej",
+   "saldo"
+  ],
+  "rows": [
+   [
+    "1",
+    "Anna",
+    "Nowak",
+    "Kraków",
+    "25",
+    "2023-01-15",
+    "120.50"
+   ],
+   [
+    "2",
+    "Jan",
+    "Kowalski",
+    "Warszawa",
+    "41",
+    "2022-11-03",
+    "0.00"
+   ],
+   [
+    "3",
+    "Ewa",
+    "Wiśniewska",
+    "Kraków",
+    "33",
+    "2023-05-20",
+    "1500.00"
+   ],
+   [
+    "4",
+    "Piotr",
+    "Zieliński",
+    null,
+    "19",
+    "2024-02-29",
+    "-20.25"
+   ],
+   [
+    "5",
+    "Łukasz",
+    "Ąbacki",
+    "Gdańsk",
+    "57",
+    "2021-07-07",
+    "99.99"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT imie, nazwisko FROM klienci WHERE miasto = 'Kraków' ORDER BY nazwisko DESC",
+  "kind": "resultset",
+  "columns": [
+   "imie",
+   "nazwisko"
+  ],
+  "rows": [
+   [
+    "Ewa",
+    "Wiśniewska"
+   ],
+   [
+    "Anna",
+    "Nowak"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT COUNT(*), AVG(wiek), MIN(saldo), MAX(data_rej), SUM(saldo) FROM klienci",
+  "kind": "resultset",
+  "columns": [
+   "COUNT(*)",
+   "AVG(wiek)",
+   "MIN(saldo)",
+   "MAX(data_rej)",
+   "SUM(saldo)"
+  ],
+  "rows": [
+   [
+    "5",
+    "35.0000",
+    "-20.25",
+    "2024-02-29",
+    "1700.24"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT miasto, COUNT(*) AS liczba FROM klienci GROUP BY miasto",
+  "kind": "resultset",
+  "columns": [
+   "miasto",
+   "liczba"
+  ],
+  "rows": [
+   [
+    null,
+    "1"
+   ],
+   [
+    "Gdańsk",
+    "1"
+   ],
+   [
+    "Kraków",
+    "2"
+   ],
+   [
+    "Warszawa",
+    "1"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT miasto, COUNT(*) AS liczba FROM klienci GROUP BY miasto HAVING liczba > 1",
+  "kind": "resultset",
+  "columns": [
+   "miasto",
+   "liczba"
+  ],
+  "rows": [
+   [
+    "Kraków",
+    "2"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT nazwisko FROM klienci ORDER BY nazwisko",
+  "kind": "resultset",
+  "columns": [
+   "nazwisko"
+  ],
+  "rows": [
+   [
+    "Ąbacki"
+   ],
+   [
+    "Kowalski"
+   ],
+   [
+    "Nowak"
+   ],
+   [
+    "Wiśniewska"
+   ],
+   [
+    "Zieliński"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT imie FROM klienci WHERE nazwisko LIKE 'K%' OR wiek BETWEEN 30 AND 40",
+  "kind": "resultset",
+  "columns": [
+   "imie"
+  ],
+  "rows": [
+   [
+    "Jan"
+   ],
+   [
+    "Ewa"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT imie, wiek FROM klienci WHERE miasto IS NULL",
+  "kind": "resultset",
+  "columns": [
+   "imie",
+   "wiek"
+  ],
+  "rows": [
+   [
+    "Piotr",
+    "19"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT imie, YEAR(data_rej), MONTH(data_rej), DATEDIFF('2024-03-01', data_rej) FROM klienci",
+  "kind": "resultset",
+  "columns": [
+   "imie",
+   "YEAR(data_rej)",
+   "MONTH(data_rej)",
+   "DATEDIFF('2024-03-01', data_rej)"
+  ],
+  "rows": [
+   [
+    "Anna",
+    "2023",
+    "1",
+    "411"
+   ],
+   [
+    "Jan",
+    "2022",
+    "11",
+    "484"
+   ],
+   [
+    "Ewa",
+    "2023",
+    "5",
+    "286"
+   ],
+   [
+    "Piotr",
+    "2024",
+    "2",
+    "1"
+   ],
+   [
+    "Łukasz",
+    "2021",
+    "7",
+    "968"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT UPPER(imie), LENGTH(nazwisko), CHAR_LENGTH(nazwisko), CONCAT(imie, ' ', nazwisko) AS pelne FROM klienci",
+  "kind": "resultset",
+  "columns": [
+   "UPPER(imie)",
+   "LENGTH(nazwisko)",
+   "CHAR_LENGTH(nazwisko)",
+   "pelne"
+  ],
+  "rows": [
+   [
+    "ANNA",
+    "5",
+    "5",
+    "Anna Nowak"
+   ],
+   [
+    "JAN",
+    "8",
+    "8",
+    "Jan Kowalski"
+   ],
+   [
+    "EWA",
+    "11",
+    "10",
+    "Ewa Wiśniewska"
+   ],
+   [
+    "PIOTR",
+    "10",
+    "9",
+    "Piotr Zieliński"
+   ],
+   [
+    "ŁUKASZ",
+    "7",
+    "6",
+    "Łukasz Ąbacki"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT ROUND(saldo), ROUND(saldo, 1), FLOOR(saldo), CEIL(saldo), saldo * 1.23 FROM klienci",
+  "kind": "resultset",
+  "columns": [
+   "ROUND(saldo)",
+   "ROUND(saldo, 1)",
+   "FLOOR(saldo)",
+   "CEIL(saldo)",
+   "saldo * 1.23"
+  ],
+  "rows": [
+   [
+    "121",
+    "120.5",
+    "120",
+    "121",
+    "148.2150"
+   ],
+   [
+    "0",
+    "0.0",
+    "0",
+    "0",
+    "0.0000"
+   ],
+   [
+    "1500",
+    "1500.0",
+    "1500",
+    "1500",
+    "1845.0000"
+   ],
+   [
+    "-20",
+    "-20.3",
+    "-21",
+    "-20",
+    "-24.9075"
+   ],
+   [
+    "100",
+    "100.0",
+    "99",
+    "100",
+    "122.9877"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT DISTINCT miasto FROM klienci",
+  "kind": "resultset",
+  "columns": [
+   "miasto"
+  ],
+  "rows": [
+   [
+    "Kraków"
+   ],
+   [
+    "Warszawa"
+   ],
+   [
+    null
+   ],
+   [
+    "Gdańsk"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT * FROM klienci LIMIT 2",
+  "kind": "resultset",
+  "columns": [
+   "id",
+   "imie",
+   "nazwisko",
+   "miasto",
+   "wiek",
+   "data_rej",
+   "saldo"
+  ],
+  "rows": [
+   [
+    "1",
+    "Anna",
+    "Nowak",
+    "Kraków",
+    "25",
+    "2023-01-15",
+    "120.50"
+   ],
+   [
+    "2",
+    "Jan",
+    "Kowalski",
+    "Warszawa",
+    "41",
+    "2022-11-03",
+    "0.00"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT * FROM klienci ORDER BY wiek DESC LIMIT 1, 2",
+  "kind": "resultset",
+  "columns": [
+   "id",
+   "imie",
+   "nazwisko",
+   "miasto",
+   "wiek",
+   "data_rej",
+   "saldo"
+  ],
+  "rows": [
+   [
+    "2",
+    "Jan",
+    "Kowalski",
+    "Warszawa",
+    "41",
+    "2022-11-03",
+    "0.00"
+   ],
+   [
+    "3",
+    "Ewa",
+    "Wiśniewska",
+    "Kraków",
+    "33",
+    "2023-05-20",
+    "1500.00"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "UPDATE klienci SET saldo = saldo + 10 WHERE miasto = 'Kraków'",
+  "kind": "ok",
+  "affectedRows": 2,
+  "insertId": 0,
+  "warnings": []
+ },
+ {
+  "sql": "UPDATE klienci SET miasto = 'Kraków' WHERE id = 1",
+  "kind": "ok",
+  "affectedRows": 1,
+  "insertId": 0,
+  "warnings": []
+ },
+ {
+  "sql": "DELETE FROM klienci WHERE wiek < 20",
+  "kind": "ok",
+  "affectedRows": 1,
+  "insertId": 0,
+  "warnings": []
+ },
+ {
+  "sql": "SELECT id, imie, saldo FROM klienci",
+  "kind": "resultset",
+  "columns": [
+   "id",
+   "imie",
+   "saldo"
+  ],
+  "rows": [
+   [
+    "1",
+    "Anna",
+    "130.50"
+   ],
+   [
+    "2",
+    "Jan",
+    "0.00"
+   ],
+   [
+    "3",
+    "Ewa",
+    "1510.00"
+   ],
+   [
+    "5",
+    "Łukasz",
+    "99.99"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "INSERT INTO klienci (imie, nazwisko) VALUES ('Zofia', 'Mazur')",
+  "kind": "ok",
+  "affectedRows": 1,
+  "insertId": 6,
+  "warnings": []
+ },
+ {
+  "sql": "SELECT LAST_INSERT_ID()",
+  "kind": "resultset",
+  "columns": [
+   "LAST_INSERT_ID()"
+  ],
+  "rows": [
+   [
+    "6"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "INSERT INTO klienci VALUES (NULL, 'Adam', 'Krawczyk', 'Poznań', 300, '2023-13-01', 'abc')",
+  "kind": "ok",
+  "affectedRows": 1,
+  "insertId": 7,
+  "warnings": [
+   {
+    "level": "Warning",
+    "code": 1264,
+    "message": "Out of range value for column 'wiek' at row 1"
+   },
+   {
+    "level": "Warning",
+    "code": 1265,
+    "message": "Data truncated for column 'data_rej' at row 1"
+   },
+   {
+    "level": "Warning",
+    "code": 1366,
+    "message": "Incorrect decimal value: 'abc' for column `difftest`.`klienci`.`saldo` at row 1"
+   }
+  ]
+ },
+ {
+  "sql": "SELECT * FROM klienci WHERE id >= 6",
+  "kind": "resultset",
+  "columns": [
+   "id",
+   "imie",
+   "nazwisko",
+   "miasto",
+   "wiek",
+   "data_rej",
+   "saldo"
+  ],
+  "rows": [
+   [
+    "6",
+    "Zofia",
+    "Mazur",
+    null,
+    null,
+    null,
+    "0.00"
+   ],
+   [
+    "7",
+    "Adam",
+    "Krawczyk",
+    "Poznań",
+    "255",
+    "0000-00-00",
+    "0.00"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "INSERT INTO klienci (id, imie, nazwisko) VALUES (1, 'X', 'Y')",
+  "kind": "error",
+  "error": {
+   "code": 1062,
+   "message": "Duplicate entry '1' for key 'PRIMARY'"
+  },
+  "warnings": []
+ },
+ {
+  "sql": "INSERT INTO klienci (imie) VALUES ('Bez nazwiska')",
+  "kind": "ok",
+  "affectedRows": 1,
+  "insertId": 8,
+  "warnings": [
+   {
+    "level": "Warning",
+    "code": 1364,
+    "message": "Field 'nazwisko' doesn't have a default value"
+   }
+  ]
+ },
+ {
+  "sql": "INSERT INTO klienci (imie, nazwisko) VALUES (NULL, 'Z')",
+  "kind": "error",
+  "error": {
+   "code": 1048,
+   "message": "Column 'imie' cannot be null"
+  },
+  "warnings": []
+ },
+ {
+  "sql": "SELECT nieistniejaca FROM klienci",
+  "kind": "error",
+  "error": {
+   "code": 1054,
+   "message": "Unknown column 'nieistniejaca' in 'SELECT'"
+  },
+  "warnings": []
+ },
+ {
+  "sql": "SELECT * FROM nie_ma_takiej",
+  "kind": "error",
+  "error": {
+   "code": 1146,
+   "message": "Table 'difftest.nie_ma_takiej' doesn't exist"
+  },
+  "warnings": []
+ },
+ {
+  "sql": "SELEC * FROM klienci",
+  "kind": "error",
+  "error": {
+   "code": 1064,
+   "message": "You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near 'SELEC * FROM klienci' at line 1"
+  },
+  "warnings": []
+ },
+ {
+  "sql": "SELECT imie, COUNT(*) FROM klienci",
+  "kind": "resultset",
+  "columns": [
+   "imie",
+   "COUNT(*)"
+  ],
+  "rows": [
+   [
+    "Anna",
+    "7"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "ALTER TABLE klienci ADD email VARCHAR(50) AFTER nazwisko",
+  "kind": "ok",
+  "affectedRows": 0,
+  "insertId": 0,
+  "warnings": []
+ },
+ {
+  "sql": "ALTER TABLE klienci MODIFY miasto VARCHAR(50) NOT NULL DEFAULT 'brak'",
+  "kind": "ok",
+  "affectedRows": 0,
+  "insertId": 0,
+  "warnings": [
+   {
+    "level": "Warning",
+    "code": 1265,
+    "message": "Data truncated for column 'miasto' at row 5"
+   },
+   {
+    "level": "Warning",
+    "code": 1265,
+    "message": "Data truncated for column 'miasto' at row 7"
+   }
+  ]
+ },
+ {
+  "sql": "ALTER TABLE klienci CHANGE wiek lata INT",
+  "kind": "ok",
+  "affectedRows": 7,
+  "insertId": 0,
+  "warnings": [
+   {
+    "level": "Warning",
+    "code": 1264,
+    "message": "Out of range value for column 'data_rej' at row 6"
+   }
+  ]
+ },
+ {
+  "sql": "ALTER TABLE klienci DROP COLUMN data_rej",
+  "kind": "ok",
+  "affectedRows": 0,
+  "insertId": 0,
+  "warnings": []
+ },
+ {
+  "sql": "DESCRIBE klienci",
+  "kind": "resultset",
+  "columns": [
+   "Field",
+   "Type",
+   "Null",
+   "Key",
+   "Default",
+   "Extra"
+  ],
+  "rows": [
+   [
+    "id",
+    "int(11)",
+    "NO",
+    "PRI",
+    null,
+    "auto_increment"
+   ],
+   [
+    "imie",
+    "varchar(30)",
+    "NO",
+    "",
+    null,
+    ""
+   ],
+   [
+    "nazwisko",
+    "varchar(40)",
+    "NO",
+    "",
+    null,
+    ""
+   ],
+   [
+    "email",
+    "varchar(50)",
+    "YES",
+    "",
+    null,
+    ""
+   ],
+   [
+    "miasto",
+    "varchar(50)",
+    "NO",
+    "",
+    "brak",
+    ""
+   ],
+   [
+    "lata",
+    "int(11)",
+    "YES",
+    "",
+    null,
+    ""
+   ],
+   [
+    "saldo",
+    "decimal(8,2)",
+    "YES",
+    "",
+    "0.00",
+    ""
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SHOW CREATE TABLE klienci",
+  "kind": "resultset",
+  "columns": [
+   "Table",
+   "Create Table"
+  ],
+  "rows": [
+   [
+    "klienci",
+    "CREATE TABLE `klienci` (\n  `id` int(11) NOT NULL AUTO_INCREMENT,\n  `imie` varchar(30) NOT NULL,\n  `nazwisko` varchar(40) NOT NULL,\n  `email` varchar(50) DEFAULT NULL,\n  `miasto` varchar(50) NOT NULL DEFAULT 'brak',\n  `lata` int(11) DEFAULT NULL,\n  `saldo` decimal(8,2) DEFAULT 0.00,\n  PRIMARY KEY (`id`)\n) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT * FROM klienci",
+  "kind": "resultset",
+  "columns": [
+   "id",
+   "imie",
+   "nazwisko",
+   "email",
+   "miasto",
+   "lata",
+   "saldo"
+  ],
+  "rows": [
+   [
+    "1",
+    "Anna",
+    "Nowak",
+    null,
+    "Kraków",
+    "25",
+    "130.50"
+   ],
+   [
+    "2",
+    "Jan",
+    "Kowalski",
+    null,
+    "Warszawa",
+    "41",
+    "0.00"
+   ],
+   [
+    "3",
+    "Ewa",
+    "Wiśniewska",
+    null,
+    "Kraków",
+    "33",
+    "1510.00"
+   ],
+   [
+    "5",
+    "Łukasz",
+    "Ąbacki",
+    null,
+    "Gdańsk",
+    "57",
+    "99.99"
+   ],
+   [
+    "6",
+    "Zofia",
+    "Mazur",
+    null,
+    "",
+    null,
+    "0.00"
+   ],
+   [
+    "7",
+    "Adam",
+    "Krawczyk",
+    null,
+    "Poznań",
+    "255",
+    "0.00"
+   ],
+   [
+    "8",
+    "Bez nazwiska",
+    "",
+    null,
+    "",
+    null,
+    "0.00"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "DROP TABLE klienci",
+  "kind": "ok",
+  "affectedRows": 0,
+  "insertId": 0,
+  "warnings": []
+ }
+]

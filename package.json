@@ -1,0 +1,15 @@
+{
+  "name": "symulator-xampp-mysql-inf03",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Symulator XAMPP + phpMyAdmin + MySQL/MariaDB w przeglądarce do nauki na egzamin INF.03",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test tests/",
+    "test:diff": "node tests/diff/run-diff.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0"
+  }
+}

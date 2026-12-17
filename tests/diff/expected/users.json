@@ -1,0 +1,301 @@
+[
+ {
+  "sql": "DROP USER IF EXISTS 'uczen'@'localhost', 'nauczyciel'@'%', 'student'@'localhost', 'x'@'localhost'",
+  "kind": "ok",
+  "affectedRows": 0,
+  "insertId": 0,
+  "warnings": [
+   {
+    "level": "Note",
+    "code": 1974,
+    "message": "Can't drop user 'uczen'@'localhost'; it doesn't exist"
+   },
+   {
+    "level": "Note",
+    "code": 1974,
+    "message": "Can't drop user 'nauczyciel'@'%'; it doesn't exist"
+   },
+   {
+    "level": "Note",
+    "code": 1974,
+    "message": "Can't drop user 'student'@'localhost'; it doesn't exist"
+   },
+   {
+    "level": "Note",
+    "code": 1974,
+    "message": "Can't drop user 'x'@'localhost'; it doesn't exist"
+   }
+  ]
+ },
+ {
+  "sql": "CREATE TABLE t (id INT PRIMARY KEY, a INT, b VARCHAR(10))",
+  "kind": "ok",
+  "affectedRows": 0,
+  "insertId": 0,
+  "warnings": []
+ },
+ {
+  "sql": "CREATE USER 'uczen'@'localhost' IDENTIFIED BY 'Haslo123!'",
+  "kind": "ok",
+  "affectedRows": 0,
+  "insertId": 0,
+  "warnings": []
+ },
+ {
+  "sql": "GRANT SELECT, INSERT ON difftest.* TO 'uczen'@'localhost'",
+  "kind": "ok",
+  "affectedRows": 0,
+  "insertId": 0,
+  "warnings": []
+ },
+ {
+  "sql": "GRANT UPDATE (a, b) ON difftest.t TO 'uczen'@'localhost'",
+  "kind": "ok",
+  "affectedRows": 0,
+  "insertId": 0,
+  "warnings": []
+ },
+ {
+  "sql": "SHOW GRANTS FOR 'uczen'@'localhost'",
+  "kind": "resultset",
+  "columns": [
+   "Grants for uczen@localhost"
+  ],
+  "rows": [
+   [
+    "GRANT USAGE ON *.* TO `uczen`@`localhost` IDENTIFIED BY PASSWORD '*3E1736602D5A2D306D4D4541BD121208B144B5C0'"
+   ],
+   [
+    "GRANT SELECT, INSERT ON `difftest`.* TO `uczen`@`localhost`"
+   ],
+   [
+    "GRANT UPDATE (`a`, `b`) ON `difftest`.`t` TO `uczen`@`localhost`"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "REVOKE INSERT ON difftest.* FROM 'uczen'@'localhost'",
+  "kind": "ok",
+  "affectedRows": 0,
+  "insertId": 0,
+  "warnings": []
+ },
+ {
+  "sql": "SHOW GRANTS FOR uczen@localhost",
+  "kind": "resultset",
+  "columns": [
+   "Grants for uczen@localhost"
+  ],
+  "rows": [
+   [
+    "GRANT USAGE ON *.* TO `uczen`@`localhost` IDENTIFIED BY PASSWORD '*3E1736602D5A2D306D4D4541BD121208B144B5C0'"
+   ],
+   [
+    "GRANT SELECT ON `difftest`.* TO `uczen`@`localhost`"
+   ],
+   [
+    "GRANT UPDATE (`a`, `b`) ON `difftest`.`t` TO `uczen`@`localhost`"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "CREATE USER 'uczen'@'localhost'",
+  "kind": "error",
+  "error": {
+   "code": 1396,
+   "message": "Operation CREATE USER failed for 'uczen'@'localhost'"
+  },
+  "warnings": []
+ },
+ {
+  "sql": "CREATE USER IF NOT EXISTS 'uczen'@'localhost'",
+  "kind": "ok",
+  "affectedRows": 0,
+  "insertId": 0,
+  "warnings": [
+   {
+    "level": "Note",
+    "code": 1973,
+    "message": "Can't create user 'uczen'@'localhost'; it already exists"
+   }
+  ]
+ },
+ {
+  "sql": "GRANT ALL PRIVILEGES ON difftest.t TO 'nauczyciel'@'%' IDENTIFIED BY 'abc'",
+  "kind": "ok",
+  "affectedRows": 0,
+  "insertId": 0,
+  "warnings": []
+ },
+ {
+  "sql": "SHOW GRANTS FOR 'nauczyciel'@'%'",
+  "kind": "resultset",
+  "columns": [
+   "Grants for nauczyciel@%"
+  ],
+  "rows": [
+   [
+    "GRANT USAGE ON *.* TO `nauczyciel`@`%` IDENTIFIED BY PASSWORD '*0D3CED9BEC10A777AEC23CCC353A8C08A633045E'"
+   ],
+   [
+    "GRANT ALL PRIVILEGES ON `difftest`.`t` TO `nauczyciel`@`%`"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT user, host FROM mysql.user WHERE user IN ('uczen', 'nauczyciel') ORDER BY user",
+  "kind": "resultset",
+  "columns": [
+   "User",
+   "Host"
+  ],
+  "rows": [
+   [
+    "nauczyciel",
+    "%"
+   ],
+   [
+    "uczen",
+    "localhost"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SET PASSWORD FOR 'uczen'@'localhost' = PASSWORD('nowe')",
+  "kind": "ok",
+  "affectedRows": 0,
+  "insertId": 0,
+  "warnings": []
+ },
+ {
+  "sql": "SHOW GRANTS FOR uczen@localhost",
+  "kind": "resultset",
+  "columns": [
+   "Grants for uczen@localhost"
+  ],
+  "rows": [
+   [
+    "GRANT USAGE ON *.* TO `uczen`@`localhost` IDENTIFIED BY PASSWORD '*6C1C97BEF80B80998D1DDAC88666DC3B65A4E217'"
+   ],
+   [
+    "GRANT SELECT ON `difftest`.* TO `uczen`@`localhost`"
+   ],
+   [
+    "GRANT UPDATE (`a`, `b`) ON `difftest`.`t` TO `uczen`@`localhost`"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "RENAME USER 'uczen'@'localhost' TO 'student'@'localhost'",
+  "kind": "ok",
+  "affectedRows": 0,
+  "insertId": 0,
+  "warnings": []
+ },
+ {
+  "sql": "SHOW GRANTS FOR 'student'@'localhost'",
+  "kind": "resultset",
+  "columns": [
+   "Grants for student@localhost"
+  ],
+  "rows": [
+   [
+    "GRANT USAGE ON *.* TO `student`@`localhost` IDENTIFIED BY PASSWORD '*6C1C97BEF80B80998D1DDAC88666DC3B65A4E217'"
+   ],
+   [
+    "GRANT SELECT ON `difftest`.* TO `student`@`localhost`"
+   ],
+   [
+    "GRANT UPDATE (`a`, `b`) ON `difftest`.`t` TO `student`@`localhost`"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "REVOKE ALL PRIVILEGES, GRANT OPTION FROM 'student'@'localhost'",
+  "kind": "ok",
+  "affectedRows": 0,
+  "insertId": 0,
+  "warnings": []
+ },
+ {
+  "sql": "SHOW GRANTS FOR 'student'@'localhost'",
+  "kind": "resultset",
+  "columns": [
+   "Grants for student@localhost"
+  ],
+  "rows": [
+   [
+    "GRANT USAGE ON *.* TO `student`@`localhost` IDENTIFIED BY PASSWORD '*6C1C97BEF80B80998D1DDAC88666DC3B65A4E217'"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "DROP USER 'student'@'localhost', 'nauczyciel'@'%'",
+  "kind": "ok",
+  "affectedRows": 0,
+  "insertId": 0,
+  "warnings": []
+ },
+ {
+  "sql": "DROP USER 'student'@'localhost'",
+  "kind": "error",
+  "error": {
+   "code": 1396,
+   "message": "Operation DROP USER failed for 'student'@'localhost'"
+  },
+  "warnings": []
+ },
+ {
+  "sql": "DROP USER IF EXISTS 'student'@'localhost'",
+  "kind": "ok",
+  "affectedRows": 0,
+  "insertId": 0,
+  "warnings": [
+   {
+    "level": "Note",
+    "code": 1974,
+    "message": "Can't drop user 'student'@'localhost'; it doesn't exist"
+   }
+  ]
+ },
+ {
+  "sql": "GRANT SELECT ON difftest.nie_ma TO 'x'@'localhost'",
+  "kind": "error",
+  "error": {
+   "code": 1146,
+   "message": "Table 'difftest.nie_ma' doesn't exist"
+  },
+  "warnings": []
+ },
+ {
+  "sql": "GRANT FILE ON difftest.* TO 'x'@'localhost'",
+  "kind": "error",
+  "error": {
+   "code": 1221,
+   "message": "Incorrect usage of DB GRANT and GLOBAL PRIVILEGES"
+  },
+  "warnings": [
+   {
+    "level": "Note",
+    "code": 4173,
+    "message": "Engine Aria does not support rollback. Changes were committed during rollback call"
+   }
+  ]
+ },
+ {
+  "sql": "SHOW GRANTS FOR 'nikt'@'localhost'",
+  "kind": "error",
+  "error": {
+   "code": 1141,
+   "message": "There is no such grant defined for user 'nikt' on host 'localhost'"
+  },
+  "warnings": []
+ }
+]

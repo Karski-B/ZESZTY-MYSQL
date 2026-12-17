@@ -1,0 +1,584 @@
+[
+ {
+  "sql": "CREATE TABLE autorzy (id INT PRIMARY KEY AUTO_INCREMENT, imie VARCHAR(20), nazwisko VARCHAR(30))",
+  "kind": "ok",
+  "affectedRows": 0,
+  "insertId": 0,
+  "warnings": []
+ },
+ {
+  "sql": "CREATE TABLE ksiazki (id INT PRIMARY KEY AUTO_INCREMENT, tytul VARCHAR(100) NOT NULL, autor_id INT, rok YEAR, cena DECIMAL(6,2), FOREIGN KEY (autor_id) REFERENCES autorzy(id))",
+  "kind": "ok",
+  "affectedRows": 0,
+  "insertId": 0,
+  "warnings": []
+ },
+ {
+  "sql": "INSERT INTO autorzy (imie, nazwisko) VALUES ('Henryk','Sienkiewicz'),('Bolesław','Prus'),('Adam','Mickiewicz'),('Olga','Tokarczuk')",
+  "kind": "ok",
+  "affectedRows": 4,
+  "insertId": 1,
+  "warnings": []
+ },
+ {
+  "sql": "INSERT INTO ksiazki (tytul, autor_id, rok, cena) VALUES ('Quo vadis',1,1996,39.90),('Krzyżacy',1,2000,45.00),('Lalka',2,1990,29.99),('Pan Tadeusz',3,2010,25.50),('Bieguni',4,2007,49.00),('Faraon',2,1995,35.00),('Anonim',NULL,2020,10.00)",
+  "kind": "ok",
+  "affectedRows": 7,
+  "insertId": 1,
+  "warnings": []
+ },
+ {
+  "sql": "SELECT k.tytul, a.nazwisko FROM ksiazki k JOIN autorzy a ON k.autor_id = a.id ORDER BY k.tytul",
+  "kind": "resultset",
+  "columns": [
+   "tytul",
+   "nazwisko"
+  ],
+  "rows": [
+   [
+    "Bieguni",
+    "Tokarczuk"
+   ],
+   [
+    "Faraon",
+    "Prus"
+   ],
+   [
+    "Krzyżacy",
+    "Sienkiewicz"
+   ],
+   [
+    "Lalka",
+    "Prus"
+   ],
+   [
+    "Pan Tadeusz",
+    "Mickiewicz"
+   ],
+   [
+    "Quo vadis",
+    "Sienkiewicz"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT tytul, nazwisko FROM ksiazki, autorzy WHERE ksiazki.autor_id = autorzy.id AND cena > 30 ORDER BY cena",
+  "kind": "resultset",
+  "columns": [
+   "tytul",
+   "nazwisko"
+  ],
+  "rows": [
+   [
+    "Faraon",
+    "Prus"
+   ],
+   [
+    "Quo vadis",
+    "Sienkiewicz"
+   ],
+   [
+    "Krzyżacy",
+    "Sienkiewicz"
+   ],
+   [
+    "Bieguni",
+    "Tokarczuk"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT a.nazwisko, COUNT(k.id) AS ile, SUM(k.cena) AS suma FROM autorzy a LEFT JOIN ksiazki k ON k.autor_id = a.id GROUP BY a.id ORDER BY ile DESC, a.nazwisko",
+  "kind": "resultset",
+  "columns": [
+   "nazwisko",
+   "ile",
+   "suma"
+  ],
+  "rows": [
+   [
+    "Prus",
+    "2",
+    "64.99"
+   ],
+   [
+    "Sienkiewicz",
+    "2",
+    "84.90"
+   ],
+   [
+    "Mickiewicz",
+    "1",
+    "25.50"
+   ],
+   [
+    "Tokarczuk",
+    "1",
+    "49.00"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT k.tytul, a.nazwisko FROM ksiazki k LEFT JOIN autorzy a ON k.autor_id = a.id WHERE a.id IS NULL",
+  "kind": "resultset",
+  "columns": [
+   "tytul",
+   "nazwisko"
+  ],
+  "rows": [
+   [
+    "Anonim",
+    null
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT k.tytul, a.nazwisko FROM autorzy a RIGHT JOIN ksiazki k ON k.autor_id = a.id ORDER BY k.id",
+  "kind": "resultset",
+  "columns": [
+   "tytul",
+   "nazwisko"
+  ],
+  "rows": [
+   [
+    "Quo vadis",
+    "Sienkiewicz"
+   ],
+   [
+    "Krzyżacy",
+    "Sienkiewicz"
+   ],
+   [
+    "Lalka",
+    "Prus"
+   ],
+   [
+    "Pan Tadeusz",
+    "Mickiewicz"
+   ],
+   [
+    "Bieguni",
+    "Tokarczuk"
+   ],
+   [
+    "Faraon",
+    "Prus"
+   ],
+   [
+    "Anonim",
+    null
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT tytul FROM ksiazki WHERE cena > (SELECT AVG(cena) FROM ksiazki)",
+  "kind": "resultset",
+  "columns": [
+   "tytul"
+  ],
+  "rows": [
+   [
+    "Quo vadis"
+   ],
+   [
+    "Krzyżacy"
+   ],
+   [
+    "Bieguni"
+   ],
+   [
+    "Faraon"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT nazwisko FROM autorzy WHERE id IN (SELECT autor_id FROM ksiazki WHERE rok > 2000)",
+  "kind": "resultset",
+  "columns": [
+   "nazwisko"
+  ],
+  "rows": [
+   [
+    "Mickiewicz"
+   ],
+   [
+    "Tokarczuk"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT nazwisko FROM autorzy WHERE id NOT IN (SELECT autor_id FROM ksiazki WHERE autor_id IS NOT NULL AND rok < 2000)",
+  "kind": "resultset",
+  "columns": [
+   "nazwisko"
+  ],
+  "rows": [
+   [
+    "Mickiewicz"
+   ],
+   [
+    "Tokarczuk"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT a.nazwisko, (SELECT MAX(cena) FROM ksiazki k WHERE k.autor_id = a.id) AS najdrozsza FROM autorzy a",
+  "kind": "resultset",
+  "columns": [
+   "nazwisko",
+   "najdrozsza"
+  ],
+  "rows": [
+   [
+    "Sienkiewicz",
+    "45.00"
+   ],
+   [
+    "Prus",
+    "35.00"
+   ],
+   [
+    "Mickiewicz",
+    "25.50"
+   ],
+   [
+    "Tokarczuk",
+    "49.00"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT nazwisko FROM autorzy a WHERE EXISTS (SELECT 1 FROM ksiazki k WHERE k.autor_id = a.id AND k.cena > 40)",
+  "kind": "resultset",
+  "columns": [
+   "nazwisko"
+  ],
+  "rows": [
+   [
+    "Sienkiewicz"
+   ],
+   [
+    "Tokarczuk"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT AVG(cena), ROUND(AVG(cena), 2), COUNT(DISTINCT autor_id) FROM ksiazki",
+  "kind": "resultset",
+  "columns": [
+   "AVG(cena)",
+   "ROUND(AVG(cena), 2)",
+   "COUNT(DISTINCT autor_id)"
+  ],
+  "rows": [
+   [
+    "33.484286",
+    "33.48",
+    "4"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT rok, tytul FROM ksiazki ORDER BY rok",
+  "kind": "resultset",
+  "columns": [
+   "rok",
+   "tytul"
+  ],
+  "rows": [
+   [
+    "1990",
+    "Lalka"
+   ],
+   [
+    "1995",
+    "Faraon"
+   ],
+   [
+    "1996",
+    "Quo vadis"
+   ],
+   [
+    "2000",
+    "Krzyżacy"
+   ],
+   [
+    "2007",
+    "Bieguni"
+   ],
+   [
+    "2010",
+    "Pan Tadeusz"
+   ],
+   [
+    "2020",
+    "Anonim"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT tytul FROM ksiazki UNION SELECT nazwisko FROM autorzy ORDER BY 1 LIMIT 5",
+  "kind": "resultset",
+  "columns": [
+   "tytul"
+  ],
+  "rows": [
+   [
+    "Anonim"
+   ],
+   [
+    "Bieguni"
+   ],
+   [
+    "Faraon"
+   ],
+   [
+    "Krzyżacy"
+   ],
+   [
+    "Lalka"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "INSERT INTO ksiazki (tytul, autor_id) VALUES ('Zła', 99)",
+  "kind": "error",
+  "error": {
+   "code": 1452,
+   "message": "Cannot add or update a child row: a foreign key constraint fails (`difftest`.`ksiazki`, CONSTRAINT `ksiazki_ibfk_1` FOREIGN KEY (`autor_id`) REFERENCES `autorzy` (`id`))"
+  },
+  "warnings": []
+ },
+ {
+  "sql": "DELETE FROM autorzy WHERE id = 1",
+  "kind": "error",
+  "error": {
+   "code": 1451,
+   "message": "Cannot delete or update a parent row: a foreign key constraint fails (`difftest`.`ksiazki`, CONSTRAINT `ksiazki_ibfk_1` FOREIGN KEY (`autor_id`) REFERENCES `autorzy` (`id`))"
+  },
+  "warnings": []
+ },
+ {
+  "sql": "UPDATE autorzy SET id = 10 WHERE id = 2",
+  "kind": "error",
+  "error": {
+   "code": 1451,
+   "message": "Cannot delete or update a parent row: a foreign key constraint fails (`difftest`.`ksiazki`, CONSTRAINT `ksiazki_ibfk_1` FOREIGN KEY (`autor_id`) REFERENCES `autorzy` (`id`))"
+  },
+  "warnings": []
+ },
+ {
+  "sql": "DROP TABLE autorzy",
+  "kind": "error",
+  "error": {
+   "code": 1451,
+   "message": "Cannot delete or update a parent row: a foreign key constraint fails"
+  },
+  "warnings": []
+ },
+ {
+  "sql": "SELECT GROUP_CONCAT(tytul ORDER BY tytul SEPARATOR ', ') FROM ksiazki WHERE autor_id = 1",
+  "kind": "resultset",
+  "columns": [
+   "GROUP_CONCAT(tytul ORDER BY tytul SEPARATOR ', ')"
+  ],
+  "rows": [
+   [
+    "Krzyżacy, Quo vadis"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT ksiazki.*, autorzy.imie FROM ksiazki INNER JOIN autorzy ON ksiazki.autor_id = autorzy.id WHERE autorzy.nazwisko = 'Prus'",
+  "kind": "resultset",
+  "columns": [
+   "id",
+   "tytul",
+   "autor_id",
+   "rok",
+   "cena",
+   "imie"
+  ],
+  "rows": [
+   [
+    "3",
+    "Lalka",
+    "2",
+    "1990",
+    "29.99",
+    "Bolesław"
+   ],
+   [
+    "6",
+    "Faraon",
+    "2",
+    "1995",
+    "35.00",
+    "Bolesław"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SELECT id FROM ksiazki JOIN autorzy ON ksiazki.autor_id = autorzy.id",
+  "kind": "error",
+  "error": {
+   "code": 1052,
+   "message": "Column 'id' in SELECT is ambiguous"
+  },
+  "warnings": []
+ },
+ {
+  "sql": "CREATE VIEW drogie AS SELECT tytul, cena FROM ksiazki WHERE cena > 35",
+  "kind": "ok",
+  "affectedRows": 0,
+  "insertId": 0,
+  "warnings": []
+ },
+ {
+  "sql": "SELECT * FROM drogie ORDER BY cena",
+  "kind": "resultset",
+  "columns": [
+   "tytul",
+   "cena"
+  ],
+  "rows": [
+   [
+    "Quo vadis",
+    "39.90"
+   ],
+   [
+    "Krzyżacy",
+    "45.00"
+   ],
+   [
+    "Bieguni",
+    "49.00"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SHOW CREATE VIEW drogie",
+  "kind": "resultset",
+  "columns": [
+   "View",
+   "Create View",
+   "character_set_client",
+   "collation_connection"
+  ],
+  "rows": [
+   [
+    "drogie",
+    "CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `drogie` AS select `ksiazki`.`tytul` AS `tytul`,`ksiazki`.`cena` AS `cena` from `ksiazki` where `ksiazki`.`cena` > 35",
+    "utf8mb4",
+    "utf8mb4_general_ci"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SHOW FULL TABLES",
+  "kind": "resultset",
+  "columns": [
+   "Tables_in_difftest",
+   "Table_type"
+  ],
+  "rows": [
+   [
+    "autorzy",
+    "BASE TABLE"
+   ],
+   [
+    "drogie",
+    "VIEW"
+   ],
+   [
+    "ksiazki",
+    "BASE TABLE"
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SHOW INDEX FROM ksiazki",
+  "kind": "resultset",
+  "columns": [
+   "Table",
+   "Non_unique",
+   "Key_name",
+   "Seq_in_index",
+   "Column_name",
+   "Collation",
+   "Cardinality",
+   "Sub_part",
+   "Packed",
+   "Null",
+   "Index_type",
+   "Comment",
+   "Index_comment"
+  ],
+  "rows": [
+   [
+    "ksiazki",
+    "0",
+    "PRIMARY",
+    "1",
+    "id",
+    "A",
+    "6",
+    null,
+    null,
+    "",
+    "BTREE",
+    "",
+    ""
+   ],
+   [
+    "ksiazki",
+    "1",
+    "autor_id",
+    "1",
+    "autor_id",
+    "A",
+    "6",
+    null,
+    null,
+    "YES",
+    "BTREE",
+    "",
+    ""
+   ]
+  ],
+  "warnings": []
+ },
+ {
+  "sql": "SHOW CREATE TABLE ksiazki",
+  "kind": "resultset",
+  "columns": [
+   "Table",
+   "Create Table"
+  ],
+  "rows": [
+   [
+    "ksiazki",
+    "CREATE TABLE `ksiazki` (\n  `id` int(11) NOT NULL AUTO_INCREMENT,\n  `tytul` varchar(100) NOT NULL,\n  `autor_id` int(11) DEFAULT NULL,\n  `rok` year(4) DEFAULT NULL,\n  `cena` decimal(6,2) DEFAULT NULL,\n  PRIMARY KEY (`id`),\n  KEY `autor_id` (`autor_id`),\n  CONSTRAINT `ksiazki_ibfk_1` FOREIGN KEY (`autor_id`) REFERENCES `autorzy` (`id`)\n) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci"
+   ]
+  ],
+  "warnings": []
+ }
+]

@@ -1,0 +1,667 @@
+[
+ {
+  "sql": "SELECT 1 + 1, 7 / 2, 7 DIV 2, 7 % 3, -7 MOD 3, 2 * 3.5, 1 / 3, 10 / 4.0",
+  "kind": "resultset",
+  "columns": [
+   "1 + 1",
+   "7 / 2",
+   "7 DIV 2",
+   "7 % 3",
+   "-7 MOD 3",
+   "2 * 3.5",
+   "1 / 3",
+   "10 / 4.0"
+  ],
+  "rows": [
+   [
+    "2",
+    "3.5000",
+    "3",
+    "1",
+    "-1",
+    "7.0",
+    "0.3333",
+    "2.5000"
+   ]
+  ],
+  "warnings": [
+   {
+    "level": "Note",
+    "code": 1007,
+    "message": "Can't create database 'difftest'; database exists"
+   }
+  ]
+ },
+ {
+  "sql": "SELECT 1/0, 5 DIV 0, MOD(5, 0)",
+  "kind": "resultset",
+  "columns": [
+   "1/0",
+   "5 DIV 0",
+   "MOD(5, 0)"
+  ],
+  "rows": [
+   [
+    null,
+    null,
+    null
+   ]
+  ],
+  "warnings": [
+   {
+    "level": "Note",
+    "code": 1007,
+    "message": "Can't create database 'difftest'; database exists"
+   }
+  ]
+ },
+ {
+  "sql": "SELECT 'abc' + 1, '12abc' * 2, 1 + '1e2'",
+  "kind": "resultset",
+  "columns": [
+   "'abc' + 1",
+   "'12abc' * 2",
+   "1 + '1e2'"
+  ],
+  "rows": [
+   [
+    "1",
+    "24",
+    "101"
+   ]
+  ],
+  "warnings": [
+   {
+    "level": "Warning",
+    "code": 1292,
+    "message": "Truncated incorrect DOUBLE value: 'abc'"
+   },
+   {
+    "level": "Warning",
+    "code": 1292,
+    "message": "Truncated incorrect DOUBLE value: '12abc'"
+   }
+  ]
+ },
+ {
+  "sql": "SELECT CONCAT('a', NULL), CONCAT_WS('-', 'a', NULL, 'b'), IFNULL(NULL, 'x'), COALESCE(NULL, NULL, 3), NULLIF(1, 1)",
+  "kind": "resultset",
+  "columns": [
+   "CONCAT('a', NULL)",
+   "CONCAT_WS('-', 'a', NULL, 'b')",
+   "IFNULL(NULL, 'x')",
+   "COALESCE(NULL, NULL, 3)",
+   "NULLIF(1, 1)"
+  ],
+  "rows": [
+   [
+    null,
+    "a-b",
+    "x",
+    "3",
+    null
+   ]
+  ],
+  "warnings": [
+   {
+    "level": "Warning",
+    "code": 1292,
+    "message": "Truncated incorrect DOUBLE value: 'abc'"
+   },
+   {
+    "level": "Warning",
+    "code": 1292,
+    "message": "Truncated incorrect DOUBLE value: '12abc'"
+   }
+  ]
+ },
+ {
+  "sql": "SELECT SUBSTRING('Programowanie', 1, 7), SUBSTR('Programowanie', -5), LEFT('Kraków', 3), RIGHT('Kraków', 3), MID('abcdef', 2, 3)",
+  "kind": "resultset",
+  "columns": [
+   "SUBSTRING('Programowanie', 1, 7)",
+   "SUBSTR('Programowanie', -5)",
+   "LEFT('Kraków', 3)",
+   "RIGHT('Kraków', 3)",
+   "MID('abcdef', 2, 3)"
+  ],
+  "rows": [
+   [
+    "Program",
+    "wanie",
+    "Kra",
+    "ków",
+    "bcd"
+   ]
+  ],
+  "warnings": [
+   {
+    "level": "Warning",
+    "code": 1292,
+    "message": "Truncated incorrect DOUBLE value: 'abc'"
+   },
+   {
+    "level": "Warning",
+    "code": 1292,
+    "message": "Truncated incorrect DOUBLE value: '12abc'"
+   }
+  ]
+ },
+ {
+  "sql": "SELECT TRIM('  x  '), LTRIM('  x'), RTRIM('x  '), REPLACE('ala ma kota', 'a', 'A'), REVERSE('abc'), REPEAT('ab', 3), LPAD('5', 3, '0'), RPAD('ab', 5, '*')",
+  "kind": "resultset",
+  "columns": [
+   "TRIM('  x  ')",
+   "LTRIM('  x')",
+   "RTRIM('x  ')",
+   "REPLACE('ala ma kota', 'a', 'A')",
+   "REVERSE('abc')",
+   "REPEAT('ab', 3)",
+   "LPAD('5', 3, '0')",
+   "RPAD('ab', 5, '*')"
+  ],
+  "rows": [
+   [
+    "x",
+    "x",
+    "x",
+    "AlA mA kotA",
+    "cba",
+    "ababab",
+    "005",
+    "ab***"
+   ]
+  ],
+  "warnings": [
+   {
+    "level": "Warning",
+    "code": 1292,
+    "message": "Truncated incorrect DOUBLE value: 'abc'"
+   },
+   {
+    "level": "Warning",
+    "code": 1292,
+    "message": "Truncated incorrect DOUBLE value: '12abc'"
+   }
+  ]
+ },
+ {
+  "sql": "SELECT LOCATE('ma', 'ala ma kota'), INSTR('ala ma kota', 'kot'), POSITION('a' IN 'kota'), LCASE('ABC'), UCASE('abc')",
+  "kind": "resultset",
+  "columns": [
+   "LOCATE('ma', 'ala ma kota')",
+   "INSTR('ala ma kota', 'kot')",
+   "POSITION('a' IN 'kota')",
+   "LCASE('ABC')",
+   "UCASE('abc')"
+  ],
+  "rows": [
+   [
+    "5",
+    "8",
+    "4",
+    "abc",
+    "ABC"
+   ]
+  ],
+  "warnings": [
+   {
+    "level": "Warning",
+    "code": 1292,
+    "message": "Truncated incorrect DOUBLE value: 'abc'"
+   },
+   {
+    "level": "Warning",
+    "code": 1292,
+    "message": "Truncated incorrect DOUBLE value: '12abc'"
+   }
+  ]
+ },
+ {
+  "sql": "SELECT ROUND(2.5), ROUND(3.5), ROUND(-2.5), ROUND(2.567, 2), ROUND(1234.5, -2), TRUNCATE(2.567, 1), ABS(-5), SQRT(16), POW(2, 10), POWER(2, 0.5)",
+  "kind": "resultset",
+  "columns": [
+   "ROUND(2.5)",
+   "ROUND(3.5)",
+   "ROUND(-2.5)",
+   "ROUND(2.567, 2)",
+   "ROUND(1234.5, -2)",
+   "TRUNCATE(2.567, 1)",
+   "ABS(-5)",
+   "SQRT(16)",
+   "POW(2, 10)",
+   "POWER(2, 0.5)"
+  ],
+  "rows": [
+   [
+    "3",
+    "4",
+    "-3",
+    "2.57",
+    "1200",
+    "2.5",
+    "5",
+    "4",
+    "1024",
+    "1.4142135623730951"
+   ]
+  ],
+  "warnings": [
+   {
+    "level": "Warning",
+    "code": 1292,
+    "message": "Truncated incorrect DOUBLE value: 'abc'"
+   },
+   {
+    "level": "Warning",
+    "code": 1292,
+    "message": "Truncated incorrect DOUBLE value: '12abc'"
+   }
+  ]
+ },
+ {
+  "sql": "SELECT CEIL(1.2), FLOOR(-1.2), SIGN(-3), PI(), MOD(10, 3), GREATEST(1, 5, 3), LEAST('b', 'a', 'c')",
+  "kind": "resultset",
+  "columns": [
+   "CEIL(1.2)",
+   "FLOOR(-1.2)",
+   "SIGN(-3)",
+   "PI()",
+   "MOD(10, 3)",
+   "GREATEST(1, 5, 3)",
+   "LEAST('b', 'a', 'c')"
+  ],
+  "rows": [
+   [
+    "2",
+    "-2",
+    "-1",
+    "3.141593",
+    "1",
+    "5",
+    "a"
+   ]
+  ],
+  "warnings": [
+   {
+    "level": "Warning",
+    "code": 1292,
+    "message": "Truncated incorrect DOUBLE value: 'abc'"
+   },
+   {
+    "level": "Warning",
+    "code": 1292,
+    "message": "Truncated incorrect DOUBLE value: '12abc'"
+   }
+  ]
+ },
+ {
+  "sql": "SELECT DATE('2024-03-15 10:20:30'), TIME('2024-03-15 10:20:30'), YEAR('2024-03-15'), MONTH('2024-03-15'), DAY('2024-03-15'), DAYOFWEEK('2024-03-15'), WEEKDAY('2024-03-15'), DAYNAME('2024-03-15'), MONTHNAME('2024-03-15')",
+  "kind": "resultset",
+  "columns": [
+   "DATE('2024-03-15 10:20:30')",
+   "TIME('2024-03-15 10:20:30')",
+   "YEAR('2024-03-15')",
+   "MONTH('2024-03-15')",
+   "DAY('2024-03-15')",
+   "DAYOFWEEK('2024-03-15')",
+   "WEEKDAY('2024-03-15')",
+   "DAYNAME('2024-03-15')",
+   "MONTHNAME('2024-03-15')"
+  ],
+  "rows": [
+   [
+    "2024-03-15",
+    "10:20:30",
+    "2024",
+    "3",
+    "15",
+    "6",
+    "4",
+    "Friday",
+    "March"
+   ]
+  ],
+  "warnings": [
+   {
+    "level": "Warning",
+    "code": 1292,
+    "message": "Truncated incorrect DOUBLE value: 'abc'"
+   },
+   {
+    "level": "Warning",
+    "code": 1292,
+    "message": "Truncated incorrect DOUBLE value: '12abc'"
+   }
+  ]
+ },
+ {
+  "sql": "SELECT DATE_FORMAT('2024-03-05 08:07:09', '%d.%m.%Y %H:%i:%s'), DATE_FORMAT('2024-03-05', '%W %M %e %y %j %a %b %c'), DATE_ADD('2024-01-31', INTERVAL 1 MONTH), DATE_SUB('2024-03-01', INTERVAL 1 DAY), '2024-02-28' + INTERVAL 1 DAY",
+  "kind": "resultset",
+  "columns": [
+   "DATE_FORMAT('2024-03-05 08:07:09', '%d.%m.%Y %H:%i:%s')",
+   "DATE_FORMAT('2024-03-05', '%W %M %e %y %j %a %b %c')",
+   "DATE_ADD('2024-01-31', INTERVAL 1 MONTH)",
+   "DATE_SUB('2024-03-01', INTERVAL 1 DAY)",
+   "'2024-02-28' + INTERVAL 1 DAY"
+  ],
+  "rows": [
+   [
+    "05.03.2024 08:07:09",
+    "Tuesday March 5 24 065 Tue Mar 3",
+    "2024-02-29",
+    "2024-02-29",
+    "2024-02-29"
+   ]
+  ],
+  "warnings": [
+   {
+    "level": "Warning",
+    "code": 1292,
+    "message": "Truncated incorrect DOUBLE value: 'abc'"
+   },
+   {
+    "level": "Warning",
+    "code": 1292,
+    "message": "Truncated incorrect DOUBLE value: '12abc'"
+   }
+  ]
+ },
+ {
+  "sql": "SELECT DATEDIFF('2024-12-24', '2024-01-01'), TIMESTAMPDIFF(MONTH, '2023-01-15', '2024-03-14'), TIMESTAMPDIFF(YEAR, '2000-05-20', '2024-05-19'), LAST_DAY('2024-02-10'), DAYOFYEAR('2024-12-31'), WEEK('2024-01-07'), QUARTER('2024-08-01')",
+  "kind": "resultset",
+  "columns": [
+   "DATEDIFF('2024-12-24', '2024-01-01')",
+   "TIMESTAMPDIFF(MONTH, '2023-01-15', '2024-03-14')",
+   "TIMESTAMPDIFF(YEAR, '2000-05-20', '2024-05-19')",
+   "LAST_DAY('2024-02-10')",
+   "DAYOFYEAR('2024-12-31')",
+   "WEEK('2024-01-07')",
+   "QUARTER('2024-08-01')"
+  ],
+  "rows": [
+   [
+    "358",
+    "13",
+    "23",
+    "2024-02-29",
+    "366",
+    "1",
+    "3"
+   ]
+  ],
+  "warnings": [
+   {
+    "level": "Warning",
+    "code": 1292,
+    "message": "Truncated incorrect DOUBLE value: 'abc'"
+   },
+   {
+    "level": "Warning",
+    "code": 1292,
+    "message": "Truncated incorrect DOUBLE value: '12abc'"
+   }
+  ]
+ },
+ {
+  "sql": "SELECT STR_TO_DATE('15.03.2024', '%d.%m.%Y'), MAKEDATE(2024, 60), TO_DAYS('2024-01-01'), FROM_DAYS(739251), ADDDATE('2024-01-01', 10), SUBDATE('2024-01-01', 1)",
+  "kind": "resultset",
+  "columns": [
+   "STR_TO_DATE('15.03.2024', '%d.%m.%Y')",
+   "MAKEDATE(2024, 60)",
+   "TO_DAYS('2024-01-01')",
+   "FROM_DAYS(739251)",
+   "ADDDATE('2024-01-01', 10)",
+   "SUBDATE('2024-01-01', 1)"
+  ],
+  "rows": [
+   [
+    "2024-03-15",
+    "2024-02-29",
+    "739251",
+    "2024-01-01",
+    "2024-01-11",
+    "2023-12-31"
+   ]
+  ],
+  "warnings": [
+   {
+    "level": "Warning",
+    "code": 1292,
+    "message": "Truncated incorrect DOUBLE value: 'abc'"
+   },
+   {
+    "level": "Warning",
+    "code": 1292,
+    "message": "Truncated incorrect DOUBLE value: '12abc'"
+   }
+  ]
+ },
+ {
+  "sql": "SELECT IF(1 > 2, 'tak', 'nie'), CASE WHEN 5 > 3 THEN 'większe' ELSE 'mniejsze' END, CASE 2 WHEN 1 THEN 'jeden' WHEN 2 THEN 'dwa' END",
+  "kind": "resultset",
+  "columns": [
+   "IF(1 > 2, 'tak', 'nie')",
+   "CASE WHEN 5 > 3 THEN 'większe' ELSE 'mniejsze' END",
+   "CASE 2 WHEN 1 THEN 'jeden' WHEN 2 THEN 'dwa' END"
+  ],
+  "rows": [
+   [
+    "nie",
+    "większe",
+    "dwa"
+   ]
+  ],
+  "warnings": [
+   {
+    "level": "Warning",
+    "code": 1292,
+    "message": "Truncated incorrect DOUBLE value: 'abc'"
+   },
+   {
+    "level": "Warning",
+    "code": 1292,
+    "message": "Truncated incorrect DOUBLE value: '12abc'"
+   }
+  ]
+ },
+ {
+  "sql": "SELECT 'abc' = 'ABC', 'a' < 'b', 'ą' = 'a', NULL = NULL, NULL <=> NULL, 1 IS NULL, 'x' IN ('a', 'X'), 2 BETWEEN 1 AND 3",
+  "kind": "resultset",
+  "columns": [
+   "'abc' = 'ABC'",
+   "'a' < 'b'",
+   "'ą' = 'a'",
+   "NULL = NULL",
+   "NULL <=> NULL",
+   "1 IS NULL",
+   "'x' IN ('a', 'X')",
+   "2 BETWEEN 1 AND 3"
+  ],
+  "rows": [
+   [
+    "1",
+    "1",
+    "1",
+    null,
+    "1",
+    "0",
+    "1",
+    "1"
+   ]
+  ],
+  "warnings": [
+   {
+    "level": "Warning",
+    "code": 1292,
+    "message": "Truncated incorrect DOUBLE value: 'abc'"
+   },
+   {
+    "level": "Warning",
+    "code": 1292,
+    "message": "Truncated incorrect DOUBLE value: '12abc'"
+   }
+  ]
+ },
+ {
+  "sql": "SELECT CAST('123abc' AS UNSIGNED), CAST(12.7 AS SIGNED), CAST('2024-01-05' AS DATE), CONVERT('12.5', DECIMAL(5,2)), CAST(5 AS CHAR)",
+  "kind": "resultset",
+  "columns": [
+   "CAST('123abc' AS UNSIGNED)",
+   "CAST(12.7 AS SIGNED)",
+   "CAST('2024-01-05' AS DATE)",
+   "CONVERT('12.5', DECIMAL(5,2))",
+   "CAST(5 AS CHAR)"
+  ],
+  "rows": [
+   [
+    "123",
+    "13",
+    "2024-01-05",
+    "12.50",
+    "5"
+   ]
+  ],
+  "warnings": [
+   {
+    "level": "Warning",
+    "code": 1292,
+    "message": "Truncated incorrect INTEGER value: '123abc'"
+   }
+  ]
+ },
+ {
+  "sql": "SELECT MD5('abc'), SHA1('abc'), PASSWORD('abc'), LENGTH('żółć'), CHAR_LENGTH('żółć'), ASCII('A'), CHAR(65, 66), HEX('abc'), UNHEX('616263')",
+  "kind": "resultset",
+  "columns": [
+   "MD5('abc')",
+   "SHA1('abc')",
+   "PASSWORD('abc')",
+   "LENGTH('żółć')",
+   "CHAR_LENGTH('żółć')",
+   "ASCII('A')",
+   "CHAR(65, 66)",
+   "HEX('abc')",
+   "UNHEX('616263')"
+  ],
+  "rows": [
+   [
+    "900150983cd24fb0d6963f7d28e17f72",
+    "a9993e364706816aba3e25717850c26c9cd0d89d",
+    "*0D3CED9BEC10A777AEC23CCC353A8C08A633045E",
+    "8",
+    "4",
+    "65",
+    "AB",
+    "616263",
+    "abc"
+   ]
+  ],
+  "warnings": [
+   {
+    "level": "Warning",
+    "code": 1292,
+    "message": "Truncated incorrect INTEGER value: '123abc'"
+   }
+  ]
+ },
+ {
+  "sql": "SELECT FORMAT(1234567.891, 2), FORMAT(0.5, 0), CONV(255, 10, 16), BIN(10), OCT(8), FIELD('b', 'a', 'b', 'c'), ELT(2, 'a', 'b'), FIND_IN_SET('b', 'a,b,c')",
+  "kind": "resultset",
+  "columns": [
+   "FORMAT(1234567.891, 2)",
+   "FORMAT(0.5, 0)",
+   "CONV(255, 10, 16)",
+   "BIN(10)",
+   "OCT(8)",
+   "FIELD('b', 'a', 'b', 'c')",
+   "ELT(2, 'a', 'b')",
+   "FIND_IN_SET('b', 'a,b,c')"
+  ],
+  "rows": [
+   [
+    "1,234,567.89",
+    "1",
+    "FF",
+    "1010",
+    "10",
+    "2",
+    "b",
+    "2"
+   ]
+  ],
+  "warnings": [
+   {
+    "level": "Warning",
+    "code": 1292,
+    "message": "Truncated incorrect INTEGER value: '123abc'"
+   }
+  ]
+ },
+ {
+  "sql": "SELECT 5 > 3 AND 2 > 1, 5 > 3 OR 1 / 0, NOT 1, !0, 1 XOR 1, 3 & 5, 3 | 5, 3 ^ 5, 1 << 3, ~0",
+  "kind": "resultset",
+  "columns": [
+   "5 > 3 AND 2 > 1",
+   "5 > 3 OR 1 / 0",
+   "NOT 1",
+   "!0",
+   "1 XOR 1",
+   "3 & 5",
+   "3 | 5",
+   "3 ^ 5",
+   "1 << 3",
+   "~0"
+  ],
+  "rows": [
+   [
+    "1",
+    "1",
+    "0",
+    "1",
+    "0",
+    "1",
+    "7",
+    "6",
+    "8",
+    "18446744073709551615"
+   ]
+  ],
+  "warnings": [
+   {
+    "level": "Warning",
+    "code": 1292,
+    "message": "Truncated incorrect INTEGER value: '123abc'"
+   }
+  ]
+ },
+ {
+  "sql": "SELECT 0.1 + 0.2, 1e2, 3.0 * 3, 10 / 3 * 3, 2.50 * 2, 1.0 / 3",
+  "kind": "resultset",
+  "columns": [
+   "0.1 + 0.2",
+   "1e2",
+   "3.0 * 3",
+   "10 / 3 * 3",
+   "2.50 * 2",
+   "1.0 / 3"
+  ],
+  "rows": [
+   [
+    "0.3",
+    "100",
+    "9.0",
+    "10.0000",
+    "5.00",
+    "0.33333"
+   ]
+  ],
+  "warnings": [
+   {
+    "level": "Warning",
+    "code": 1292,
+    "message": "Truncated incorrect INTEGER value: '123abc'"
+   }
+  ]
+ }
+]
