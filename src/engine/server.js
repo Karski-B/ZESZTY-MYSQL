@@ -216,7 +216,8 @@ export class Session {
     if (kind === 'pma') this.vars.set('collation_connection', 'utf8mb4_unicode_ci');
   }
 
-  close() { this.closed = true; this.server.sessions.delete(this); }
+  // rozłączenie klienta wycofuje niezatwierdzoną transakcję (jak w MariaDB)
+  close() { if (this.tx) this.rollback(); this.closed = true; this.server.sessions.delete(this); }
 
   // ---------------------------------------------------------------- tryby i zmienne
   get sqlMode() { return this.vars.get('sql_mode') || ''; }

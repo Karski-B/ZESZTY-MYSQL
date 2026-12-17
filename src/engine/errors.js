@@ -206,6 +206,40 @@ export function nearText(s) {
 // --------------------------------------------------------------------------------------------
 // Podpowiedzi po polsku (wyświetlane pod błędem w symulatorze, nie ma ich w prawdziwym phpMyAdmin)
 // --------------------------------------------------------------------------------------------
+const TYPO_KEYWORDS = ['SELECT', 'FROM', 'WHERE', 'INSERT', 'INTO', 'VALUES', 'UPDATE', 'DELETE', 'CREATE', 'TABLE', 'DATABASE',
+  'ALTER', 'DROP', 'GRANT', 'REVOKE', 'ORDER', 'GROUP', 'HAVING', 'LIMIT', 'DISTINCT', 'BETWEEN', 'JOIN', 'INNER', 'LEFT', 'RIGHT',
+  'PRIMARY', 'FOREIGN', 'REFERENCES', 'UNIQUE', 'DEFAULT', 'AUTO_INCREMENT', 'VARCHAR', 'INTEGER', 'DECIMAL', 'COLUMN', 'MODIFY',
+  'CHANGE', 'RENAME', 'TRUNCATE', 'INDEX', 'PRIVILEGES', 'IDENTIFIED', 'USER', 'COUNT', 'LIKE', 'DESC', 'UNION', 'VIEW', 'NULL'];
+
+// odległość Damerau-Levenshteina (z zamianą sąsiednich liter)
+function editDistance(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  }
+  return d[a.length][b.length];
+}
+
+// pierwsze słowo fragmentu przypominające (ale nie równe) słowu kluczowemu, np. SELEC -> SELECT
+function keywordTypo(text) {
+  const w = String(text).match(/^\s*([A-Za-z_]{3,})/);
+  if (!w) return null;
+  const word = w[1].toUpperCase();
+  if (TYPO_KEYWORDS.includes(word)) return null;
+  let best = null;
+  for (const k of TYPO_KEYWORDS) {
+    const dist = editDistance(word, k);
+    const limit = k.length >= 6 ? 2 : 1;
+    if (dist <= limit && (!best || dist < best[1])) best = [k, dist];
+  }
+  return best ? [w[1], best[0]] : null;
+}
+
 export function hintFor(e, sql = '') {
   const m = e.message || '';
   const q = (re) => { const r = m.match(re); return r ? r[1] : ''; };
@@ -216,6 +250,13 @@ export function hintFor(e, sql = '') {
       if (near === '') tips.push('Zapytanie urywa się za wcześnie – sprawdź, czy domknięte są nawiasy i apostrofy oraz czy nie brakuje fragmentu na końcu (np. wartości po WHERE).');
       else tips.push(`Serwer „zgubił się” na fragmencie: „${near.slice(0, 40)}${near.length > 40 ? '…' : ''}”. Błąd jest zwykle tuż przed tym miejscem albo na jego początku.`);
       if (/^\s*FORM\b/i.test(near) || /\bFORM\b/i.test(sql)) tips.push('Czy na pewno napisałeś FROM (a nie FORM)?');
+      else {
+        const core = near.replace(/\.\.\.$/, '');
+        const at = core ? sql.lastIndexOf(core) : -1;
+        const prev = at > 0 ? (sql.slice(0, at).match(/([A-Za-z_]+)\s*$/) || [])[1] : null;
+        const typo = keywordTypo(near) || (prev ? keywordTypo(prev) : null) || keywordTypo(sql);
+        if (typo) tips.push(`Literówka? Zamiast „${typo[0]}” chodziło chyba o ${typo[1]}.`);
+      }
       if (/^'/.test(near) && /\b(FROM|INTO|UPDATE|TABLE)\s*$/i.test(sql.slice(0, Math.max(0, sql.indexOf(near))))) tips.push("Nazw tabel nie bierzemy w apostrofy '…' – użyj grawisów `tabela` albo pisz bez cudzysłowów.");
       if (/^\*\s*FROM/i.test(near) && /DELETE/i.test(sql)) tips.push('W MySQL piszemy DELETE FROM tabela WHERE … (bez gwiazdki).');
       if (/^\*\)/.test(near)) tips.push('Między nazwą funkcji a nawiasem nie może być spacji: COUNT(*), nie COUNT (*).');
